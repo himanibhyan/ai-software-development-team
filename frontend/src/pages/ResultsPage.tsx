@@ -4,7 +4,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { RequirementsView } from '@/components/results/RequirementsView';
 import { ArchitectureView } from '@/components/results/ArchitectureView';
@@ -12,7 +11,7 @@ import { SourceCodeView } from '@/components/results/SourceCodeView';
 import { TestsView } from '@/components/results/TestsView';
 import { ReviewView } from '@/components/results/ReviewView';
 import { DocumentationView } from '@/components/results/DocumentationView';
-import { CheckCircle2, Clock, ArrowLeft, Loader2 } from 'lucide-react';
+import { CheckCircle2, Clock, ArrowLeft, Loader2, FileText } from 'lucide-react';
 
 const TABS = [
   { id: 'requirements', label: 'Requirements' },
@@ -29,10 +28,10 @@ export default function ResultsPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-10 w-full max-w-xl" />
-        <Skeleton className="h-96 w-full" />
+      <div className="space-y-6 p-6">
+        <Skeleton className="h-8 w-64 bg-surface-container-high" />
+        <Skeleton className="h-10 w-full max-w-xl bg-surface-container-high" />
+        <Skeleton className="h-96 w-full bg-surface-container-high" />
       </div>
     );
   }
@@ -40,7 +39,8 @@ export default function ResultsPage() {
   if (error || !project) {
     return (
       <div className="text-center py-20">
-        <p className="text-muted-foreground">
+        <FileText className="h-12 w-12 mx-auto text-on-surface-variant mb-4" />
+        <p className="text-on-surface-variant">
           {error ? 'Failed to load project.' : 'Project not found.'}
         </p>
         <Button asChild variant="link" className="mt-2">
@@ -56,7 +56,7 @@ export default function ResultsPage() {
     project.status === 'refining';
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="space-y-6 p-6 max-w-6xl mx-auto">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild>
@@ -65,12 +65,12 @@ export default function ResultsPage() {
             </Link>
           </Button>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h1 className="text-headline-md font-bold text-on-surface">
               {project.idea.length > 80
                 ? project.idea.slice(0, 80) + '...'
                 : project.idea}
             </h1>
-            <p className="text-xs text-muted-foreground font-mono mt-0.5">
+            <p className="text-code-label text-on-surface-variant font-mono mt-0.5">
               {project.id}
             </p>
           </div>
@@ -96,9 +96,9 @@ export default function ResultsPage() {
       </div>
 
       {isActive && (
-        <div className="flex items-center gap-3 text-sm text-muted-foreground bg-muted rounded-lg px-4 py-3">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          <span>
+        <div className="glass-panel rounded-lg px-4 py-3 flex items-center gap-3">
+          <Loader2 className="h-4 w-4 animate-spin text-primary" />
+          <span className="text-body-sm text-on-surface-variant">
             Generation is still in progress. Not all artifacts are available yet.
           </span>
           <Button variant="outline" size="sm" asChild>
@@ -112,7 +112,7 @@ export default function ResultsPage() {
       {project.status === 'completed' && (
         <Tabs defaultValue="requirements" className="w-full">
           <ScrollArea className="pb-2">
-            <TabsList className="inline-flex h-auto p-1 w-max">
+            <TabsList className="inline-flex h-auto p-1 w-max bg-surface-container">
               {TABS.map(({ id, label }) => {
                 const hasData = project[id as keyof typeof project] != null;
                 return (
@@ -120,13 +120,13 @@ export default function ResultsPage() {
                     key={id}
                     value={id}
                     disabled={!hasData}
-                    className="relative"
+                    className="relative text-body-sm data-[state=active]:bg-surface-container-high data-[state=active]:text-on-surface text-on-surface-variant"
                   >
                     {label}
                     {hasData ? (
-                      <CheckCircle2 className="h-3 w-3 ml-1.5 text-emerald-500" />
+                      <CheckCircle2 className="h-3 w-3 ml-1.5 text-tertiary" />
                     ) : (
-                      <Clock className="h-3 w-3 ml-1.5 text-muted-foreground" />
+                      <Clock className="h-3 w-3 ml-1.5 text-on-surface-variant" />
                     )}
                   </TabsTrigger>
                 );
@@ -134,7 +134,7 @@ export default function ResultsPage() {
             </TabsList>
           </ScrollArea>
 
-          <Separator className="my-2" />
+          <div className="border-t border-outline-variant my-2" />
 
           {TABS.map(({ id }) => {
             const artifactData = project[id as keyof typeof project] as
@@ -144,7 +144,7 @@ export default function ResultsPage() {
             if (!artifactData) {
               return (
                 <TabsContent key={id} value={id}>
-                  <div className="text-center py-12 text-muted-foreground">
+                  <div className="text-center py-12 text-on-surface-variant">
                     <Clock className="h-8 w-8 mx-auto mb-2" />
                     <p>This artifact has not been generated yet.</p>
                   </div>
@@ -177,24 +177,21 @@ export default function ResultsPage() {
       )}
 
       {project.status === 'failed' && (
-        <div className="text-center py-12">
-          <p className="text-destructive font-medium">
+        <div className="text-center py-12 glass-panel rounded-lg">
+          <p className="text-error font-medium">
             Project generation failed.
           </p>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-body-sm text-on-surface-variant mt-1">
             Check the backend logs for details.
           </p>
         </div>
       )}
 
-      <Separator />
-      <div className="text-xs text-muted-foreground space-y-0.5">
+      <div className="text-code-label text-on-surface-variant font-mono space-y-0.5 border-t border-outline-variant pt-4">
         <p>Created: {new Date(project.created_at).toLocaleString()}</p>
         <p>Updated: {new Date(project.updated_at).toLocaleString()}</p>
         {project.completed_at && (
-          <p>
-            Completed: {new Date(project.completed_at).toLocaleString()}
-          </p>
+          <p>Completed: {new Date(project.completed_at).toLocaleString()}</p>
         )}
       </div>
     </div>

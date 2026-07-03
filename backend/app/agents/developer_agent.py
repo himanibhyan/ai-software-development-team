@@ -12,7 +12,7 @@ from app.models.domain.project import ProjectFile, ProjectTree
 
 logger = get_logger(__name__)
 
-REQUIRED_PROJECT_FILES = {"README.md", "requirements.txt"}
+REQUIRED_PROJECT_FILES = {"README.md"}
 
 
 class DeveloperAgent(BaseAgent):

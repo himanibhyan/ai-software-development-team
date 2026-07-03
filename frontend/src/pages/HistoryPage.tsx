@@ -19,7 +19,7 @@ import {
   XCircle,
   Clock,
   FileText,
-  Sparkles,
+  Plus,
 } from 'lucide-react';
 
 const statusConfig: Record<
@@ -59,19 +59,19 @@ export default function HistoryPage() {
   });
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="space-y-6 p-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-headline-md font-bold text-on-surface">
             Project History
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-body-sm text-on-surface-variant mt-1">
             Browse all previously generated projects.
           </p>
         </div>
-        <Button asChild>
+        <Button asChild variant="gradient">
           <Link to="/">
-            <Sparkles className="h-4 w-4 mr-1" /> New Project
+            <Plus className="h-4 w-4 mr-1" /> New Project
           </Link>
         </Button>
       </div>
@@ -84,10 +84,10 @@ export default function HistoryPage() {
             setPage(1);
           }}
         >
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="w-40 bg-surface border-outline-variant text-on-surface">
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-surface border-outline-variant text-on-surface">
             <SelectItem value="all">All Statuses</SelectItem>
             <SelectItem value="completed">Completed</SelectItem>
             <SelectItem value="running">Running</SelectItem>
@@ -101,21 +101,21 @@ export default function HistoryPage() {
       {isLoading && (
         <div className="space-y-4">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 rounded-xl" />
+            <Skeleton key={i} className="h-28 rounded-xl bg-surface-container-high" />
           ))}
         </div>
       )}
 
       {error && (
         <div className="text-center py-12">
-          <p className="text-destructive">Failed to load projects.</p>
+          <p className="text-error">Failed to load projects.</p>
         </div>
       )}
 
       {data && data.items.length === 0 && (
         <div className="text-center py-20">
-          <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-          <p className="text-muted-foreground">No projects found.</p>
+          <FileText className="h-12 w-12 mx-auto text-on-surface-variant mb-4" />
+          <p className="text-on-surface-variant">No projects found.</p>
           <Button asChild variant="link" className="mt-2">
             <Link to="/">Create your first project</Link>
           </Button>
@@ -128,26 +128,26 @@ export default function HistoryPage() {
             const cfg =
               statusConfig[project.status] ?? statusConfig.pending;
             return (
-              <Card key={project.id}>
+              <Card key={project.id} glass>
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1 min-w-0">
                       <CardTitle className="text-base truncate">
                         {project.idea}
                       </CardTitle>
-                      <p className="text-xs text-muted-foreground font-mono">
+                      <p className="text-code-label text-on-surface-variant font-mono">
                         {project.id}
                       </p>
                     </div>
-                    <Badge variant={cfg.variant as 'success' | 'destructive' | 'warning' | 'info' | 'secondary'}>
+                    <Badge variant={cfg.variant}>
                       {cfg.icon}
                       {project.status}
                     </Badge>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-4 text-muted-foreground">
+                  <div className="flex items-center justify-between text-body-sm">
+                    <div className="flex items-center gap-4 text-on-surface-variant">
                       <span>
                         Created:{' '}
                         {new Date(project.created_at).toLocaleDateString()}
@@ -182,7 +182,7 @@ export default function HistoryPage() {
           >
             Previous
           </Button>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-body-sm text-on-surface-variant">
             Page {data.page} of {data.total_pages}
           </span>
           <Button

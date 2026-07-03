@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     OPENAI_BASE_URL: str = ""
     OPENAI_MODEL: str = "llama-3.3-70b-versatile"
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
-    OPENAI_MAX_TOKENS: int = 4096
+    OPENAI_MAX_TOKENS: int = 8192
     OPENAI_TEMPERATURE: float = 0.2
 
     # Security

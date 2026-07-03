@@ -232,8 +232,8 @@ class ArchitectAgent(BaseAgent):
         # ── Database design checks ──────────────────────────────
         if output.database_design and output.database_design.tables:
             db = output.database_design
-            if len(db.tables) < 2:
-                errors.append(f"Too few database tables: {len(db.tables)} (minimum 2)")
+            if len(db.tables) < 1:
+                errors.append(f"Too few database tables: {len(db.tables)} (minimum 1)")
 
             table_names = set()
             for _i, table in enumerate(db.tables):

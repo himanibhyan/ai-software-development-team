@@ -24,28 +24,33 @@ Coding Standards:
 - Code must be syntactically valid and internally consistent
 
 Output format:
-- root: project root directory name
+- root: project root directory name (lowercase, kebab-case)
 - files: array of { path, content, language }
   - path: relative file path from project root (e.g., "src/main.py")
-  - content: complete file contents as a string
+  - content: complete file contents as a string — **must be valid JSON-escaped**
   - language: programming language identifier
 
-Examples:
+⚠️ CRITICAL — JSON ESCAPING RULES for the "content" field:
+- Escape all backslashes as `\\`
+- Escape all double quotes as `\"`
+- Escape all newlines as `\n`
+- Escape all tabs as `\t`
+- Escape all control characters
+- Template literals with backticks (`) are NOT valid JSON — use escaped quotes instead
+- Backslashes in paths or strings MUST be doubled (e.g., `\\n` not `\n` in a path)
 
-Good example:
+Example of properly escaped content:
+```json
 {
-  "root": "task-manager",
+  "root": "my-project",
   "files": [
-    {"path": "src/main.py", "content": "import sys\n\ndef main():\n    print('hello')\n", "language": "python"},
-    {"path": "README.md", "content": "# Task Manager\n", "language": "markdown"}
+    {
+      "path": "src/main.py",
+      "content": "import sys\n\ndef main():\n    print(\"hello world\")\n",
+      "language": "python"
+    }
   ]
 }
+```
 
-Bad example (missing root, file has empty content):
-{
-  "files": [
-    {"path": "", "content": "", "language": ""}
-  ]
-}
-
-Output ONLY valid JSON matching the schema. No markdown, no commentary."""
+Output ONLY valid JSON matching the schema. No markdown fences, no commentary, no explanation. Every string MUST be valid JSON-escaped."""

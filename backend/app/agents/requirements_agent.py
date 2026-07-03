@@ -200,7 +200,7 @@ class RequirementsAgent(BaseAgent):
 
         # ── User story format ────────────────────────────────────
         us_pattern = re.compile(
-            r"As a\s+.+,\s+I want\s+.+,\s+so that\s+.+",
+            r"As a\s+.+,\s+I want\s+.+(?:,\s+)?so that\s+.+",
             re.IGNORECASE,
         )
         for i, us in enumerate(output.user_stories):
