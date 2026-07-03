@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
+
+from sqlalchemy import create_engine, text
 
 from app.agents import registry as agent_registry_module
 from app.agents.registry import AgentRegistry
+from app.config import settings
 from app.core.exceptions import AppException
 from app.core.logging import get_logger
 from app.graph.state import GraphState
@@ -12,7 +16,11 @@ from app.worker.events import EventPublisher
 
 logger = get_logger(__name__)
 
-# Mapping of agent → (step_name, state_artifact_key) for skip logic
+# Sync engine for writing agent execution records to PostgreSQL
+# (same pattern as worker/tasks.py — avoids event-loop conflicts)
+_SYNC_DB_URL = settings.DATABASE_URL.replace("+asyncpg", "+psycopg2")
+_sync_engine = create_engine(_SYNC_DB_URL, pool_pre_ping=True)
+
 _SKIP_MAP: dict[str, tuple[str, str]] = {
     "requirements": ("requirements", "requirements"),
     "architect": ("architecture", "architecture"),
@@ -24,12 +32,6 @@ _SKIP_MAP: dict[str, tuple[str, str]] = {
 
 
 def _should_skip(state: GraphState, agent_name: str) -> bool:
-    """Check if this agent step should be skipped during resume.
-
-    When resuming from a checkpoint, completed steps that already
-    have artifacts are skipped so the pipeline fast-forwards to
-    the first uncompleted step.
-    """
     if not state.get("resume_mode", False):
         return False
     entry = _SKIP_MAP.get(agent_name)
@@ -50,12 +52,54 @@ def _get_registry() -> AgentRegistry:
     return reg
 
 
-def _save_step_checkpoint(state: GraphState, agent_name: str) -> None:
-    """Persist a checkpoint to disk after every agent step.
+def _sync_save_agent_execution(
+    project_id: str,
+    agent_type: str,
+    status: str,
+    started_at: datetime,
+    ended_at: datetime,
+    input_tokens: int = 0,
+    output_tokens: int = 0,
+    error: str | None = None,
+) -> None:
+    duration_ms = int((ended_at - started_at).total_seconds() * 1000)
+    try:
+        with _sync_engine.begin() as conn:
+            conn.execute(
+                text("""
+                    INSERT INTO agent_executions
+                        (id, project_id, agent_type, status,
+                         input_tokens, output_tokens, duration_ms,
+                         error, started_at, ended_at)
+                    VALUES
+                        (gen_random_uuid(), :project_id, :agent_type, :status,
+                         :input_tokens, :output_tokens, :duration_ms,
+                         :error::jsonb, :started_at, :ended_at)
+                """),
+                {
+                    "project_id": project_id,
+                    "agent_type": agent_type,
+                    "status": status,
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "duration_ms": duration_ms,
+                    "error": json.dumps({"message": error}) if error else None,
+                    "started_at": started_at,
+                    "ended_at": ended_at,
+                },
+            )
+    except Exception as e:
+        logger.warning("agent_execution_save_failed", agent=agent_type, error=str(e))
 
-    Saves full graph state, execution logs, and generated files
-    so the workflow can be resumed from any point.
-    """
+
+def _save_step_checkpoint(
+    state: GraphState,
+    agent_name: str,
+    start_time: datetime | None = None,
+    duration_ms: int = 0,
+    input_tokens: int = 0,
+    output_tokens: int = 0,
+) -> None:
     from app.services.storage_service import storage_service
 
     try:
@@ -74,14 +118,55 @@ def _save_step_checkpoint(state: GraphState, agent_name: str) -> None:
             "pending_steps": state.get("pending_steps", []),
             "error_count": len(state.get("errors", [])),
             "warning_count": len(state.get("warnings", [])),
+            "duration_ms": duration_ms,
+            "started_at": start_time.isoformat() if start_time else None,
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
         }
         storage_service.save_execution_log(state["project_id"], execution_log)
     except Exception as e:
         logger.warning("step_checkpoint_failed", agent=agent_name, error=str(e))
 
 
+def _save_execution_on_error(
+    project_id: str,
+    agent_type: str,
+    error_msg: str,
+    start_time: datetime,
+) -> None:
+    ended_at = datetime.now(UTC)
+    _sync_save_agent_execution(
+        project_id=project_id,
+        agent_type=agent_type,
+        status="failed",
+        started_at=start_time,
+        ended_at=ended_at,
+        error=error_msg,
+    )
+    from app.services.storage_service import storage_service
+
+    try:
+        storage_service.save_execution_log(
+            project_id,
+            {
+                "timestamp": ended_at.isoformat(),
+                "agent": agent_type,
+                "status": "failed",
+                "revision": 0,
+                "completed_steps": [],
+                "pending_steps": [],
+                "error_count": 1,
+                "warning_count": 0,
+                "duration_ms": int((ended_at - start_time).total_seconds() * 1000),
+                "started_at": start_time.isoformat(),
+                "error": error_msg,
+            },
+        )
+    except Exception as e:
+        logger.warning("execution_error_log_failed", agent=agent_type, error=str(e))
+
+
 async def requirements_node(state: GraphState) -> dict:
-    """Node: Requirements Agent — produces the SRS document."""
     logger.info("node:requirements_agent", project_id=state["project_id"])
     if _should_skip(state, "requirements"):
         logger.info("requirements_agent skipped (resume)")
@@ -89,6 +174,7 @@ async def requirements_node(state: GraphState) -> dict:
     agent = _get_registry().get_agent("requirements")
     pub = _publisher(state)
 
+    start_time = datetime.now(UTC)
     try:
         await pub.agent_started("requirements")
         updates = await agent.process(state)
@@ -97,18 +183,32 @@ async def requirements_node(state: GraphState) -> dict:
             logger.warning("requirements_validation_issues", errors=errors)
         updates["completed_steps"] = ["requirements"]
         merged = {**state, **updates}
-        _save_step_checkpoint(merged, "requirements")
+        end_time = datetime.now(UTC)
         tu = (updates.get("token_usage") or [{}])[-1]
-        await pub.agent_completed("requirements", updates.get("duration_ms", 0), tu)
+        duration_ms = int((end_time - start_time).total_seconds() * 1000)
+        pt = tu.get("prompt_tokens", 0)
+        ct = tu.get("completion_tokens", 0)
+
+        _save_step_checkpoint(
+            merged, "requirements",
+            start_time=start_time, duration_ms=duration_ms,
+            input_tokens=pt, output_tokens=ct,
+        )
+        _sync_save_agent_execution(
+            project_id=state["project_id"], agent_type="requirements",
+            status="completed", started_at=start_time, ended_at=end_time,
+            input_tokens=pt, output_tokens=ct,
+        )
+        await pub.agent_completed("requirements", duration_ms, tu)
         return updates
     except Exception as e:
         logger.error("requirements_node_failed", error=str(e))
+        _save_execution_on_error(state["project_id"], "requirements", str(e), start_time)
         await pub.agent_error("requirements", str(e))
         return _error_updates(state, "requirements", str(e))
 
 
 async def architect_node(state: GraphState) -> dict:
-    """Node: Architect Agent — produces the architecture design."""
     logger.info("node:architect_agent", project_id=state["project_id"])
     if _should_skip(state, "architect"):
         logger.info("architect_agent skipped (resume)")
@@ -116,6 +216,7 @@ async def architect_node(state: GraphState) -> dict:
     agent = _get_registry().get_agent("architect")
     pub = _publisher(state)
 
+    start_time = datetime.now(UTC)
     try:
         await pub.agent_started("architect")
         updates = await agent.process(state)
@@ -124,35 +225,44 @@ async def architect_node(state: GraphState) -> dict:
             logger.warning("architecture_validation_issues", errors=errors)
         updates["completed_steps"] = ["architecture"]
         merged = {**state, **updates}
-        _save_step_checkpoint(merged, "architect")
+        end_time = datetime.now(UTC)
         tu = (updates.get("token_usage") or [{}])[-1]
-        await pub.agent_completed("architect", updates.get("duration_ms", 0), tu)
+        duration_ms = int((end_time - start_time).total_seconds() * 1000)
+        pt = tu.get("prompt_tokens", 0)
+        ct = tu.get("completion_tokens", 0)
+
+        _save_step_checkpoint(
+            merged, "architect",
+            start_time=start_time, duration_ms=duration_ms,
+            input_tokens=pt, output_tokens=ct,
+        )
+        _sync_save_agent_execution(
+            project_id=state["project_id"], agent_type="architect",
+            status="completed", started_at=start_time, ended_at=end_time,
+            input_tokens=pt, output_tokens=ct,
+        )
+        await pub.agent_completed("architect", duration_ms, tu)
         return updates
     except Exception as e:
         logger.error("architect_node_failed", error=str(e))
+        _save_execution_on_error(state["project_id"], "architect", str(e), start_time)
         await pub.agent_error("architect", str(e))
         return _error_updates(state, "architecture", str(e))
 
 
 async def developer_node(state: GraphState) -> dict:
-    """Node: Developer Agent — produces source code.
-
-    If this is a rework iteration (triggered by code review),
-    the existing review_report is passed as context so the
-    developer can address specific feedback.
-    """
     logger.info(
         "node:developer_agent",
         project_id=state["project_id"],
         rework=state.get("review_report") is not None,
     )
-    # Skip during resume; do NOT skip during rework (resume_mode is False in rework)
     if _should_skip(state, "developer"):
         logger.info("developer_agent skipped (resume)")
         return {"current_agent": "developer"}
     agent = _get_registry().get_agent("developer")
     pub = _publisher(state)
 
+    start_time = datetime.now(UTC)
     try:
         await pub.agent_started("developer")
         updates = await agent.process(state)
@@ -162,22 +272,32 @@ async def developer_node(state: GraphState) -> dict:
         if "completed_steps" not in updates:
             updates["completed_steps"] = ["development"]
         merged = {**state, **updates}
-        _save_step_checkpoint(merged, "developer")
+        end_time = datetime.now(UTC)
         tu = (updates.get("token_usage") or [{}])[-1]
-        await pub.agent_completed("developer", updates.get("duration_ms", 0), tu)
+        duration_ms = int((end_time - start_time).total_seconds() * 1000)
+        pt = tu.get("prompt_tokens", 0)
+        ct = tu.get("completion_tokens", 0)
+
+        _save_step_checkpoint(
+            merged, "developer",
+            start_time=start_time, duration_ms=duration_ms,
+            input_tokens=pt, output_tokens=ct,
+        )
+        _sync_save_agent_execution(
+            project_id=state["project_id"], agent_type="developer",
+            status="completed", started_at=start_time, ended_at=end_time,
+            input_tokens=pt, output_tokens=ct,
+        )
+        await pub.agent_completed("developer", duration_ms, tu)
         return updates
     except Exception as e:
         logger.error("developer_node_failed", error=str(e))
+        _save_execution_on_error(state["project_id"], "developer", str(e), start_time)
         await pub.agent_error("developer", str(e))
         return _error_updates(state, "development", str(e))
 
 
 async def code_review_node(state: GraphState) -> dict:
-    """Node: Code Review Agent — reviews source code quality.
-
-    Increments review_attempts counter. Routes to developer
-    if score is below threshold in the edge function.
-    """
     logger.info(
         "node:code_review_agent",
         project_id=state["project_id"],
@@ -189,6 +309,7 @@ async def code_review_node(state: GraphState) -> dict:
     agent = _get_registry().get_agent("code_review")
     pub = _publisher(state)
 
+    start_time = datetime.now(UTC)
     try:
         await pub.agent_started("code_review")
         updates = await agent.process(state)
@@ -198,18 +319,32 @@ async def code_review_node(state: GraphState) -> dict:
         updates["review_attempts"] = state.get("review_attempts", 0) + 1
         updates["completed_steps"] = ["code_review"]
         merged = {**state, **updates}
-        _save_step_checkpoint(merged, "code_review")
+        end_time = datetime.now(UTC)
         tu = (updates.get("token_usage") or [{}])[-1]
-        await pub.agent_completed("code_review", updates.get("duration_ms", 0), tu)
+        duration_ms = int((end_time - start_time).total_seconds() * 1000)
+        pt = tu.get("prompt_tokens", 0)
+        ct = tu.get("completion_tokens", 0)
+
+        _save_step_checkpoint(
+            merged, "code_review",
+            start_time=start_time, duration_ms=duration_ms,
+            input_tokens=pt, output_tokens=ct,
+        )
+        _sync_save_agent_execution(
+            project_id=state["project_id"], agent_type="code_review",
+            status="completed", started_at=start_time, ended_at=end_time,
+            input_tokens=pt, output_tokens=ct,
+        )
+        await pub.agent_completed("code_review", duration_ms, tu)
         return updates
     except Exception as e:
         logger.error("code_review_node_failed", error=str(e))
+        _save_execution_on_error(state["project_id"], "code_review", str(e), start_time)
         await pub.agent_error("code_review", str(e))
         return _error_updates(state, "code_review", str(e))
 
 
 async def tester_node(state: GraphState) -> dict:
-    """Node: Tester Agent — produces test suite."""
     logger.info("node:tester_agent", project_id=state["project_id"])
     if _should_skip(state, "tester"):
         logger.info("tester_agent skipped (resume)")
@@ -217,6 +352,7 @@ async def tester_node(state: GraphState) -> dict:
     agent = _get_registry().get_agent("tester")
     pub = _publisher(state)
 
+    start_time = datetime.now(UTC)
     try:
         await pub.agent_started("tester")
         updates = await agent.process(state)
@@ -225,18 +361,32 @@ async def tester_node(state: GraphState) -> dict:
             logger.warning("tester_validation_issues", errors=errors)
         updates["completed_steps"] = ["testing"]
         merged = {**state, **updates}
-        _save_step_checkpoint(merged, "tester")
+        end_time = datetime.now(UTC)
         tu = (updates.get("token_usage") or [{}])[-1]
-        await pub.agent_completed("tester", updates.get("duration_ms", 0), tu)
+        duration_ms = int((end_time - start_time).total_seconds() * 1000)
+        pt = tu.get("prompt_tokens", 0)
+        ct = tu.get("completion_tokens", 0)
+
+        _save_step_checkpoint(
+            merged, "tester",
+            start_time=start_time, duration_ms=duration_ms,
+            input_tokens=pt, output_tokens=ct,
+        )
+        _sync_save_agent_execution(
+            project_id=state["project_id"], agent_type="tester",
+            status="completed", started_at=start_time, ended_at=end_time,
+            input_tokens=pt, output_tokens=ct,
+        )
+        await pub.agent_completed("tester", duration_ms, tu)
         return updates
     except Exception as e:
         logger.error("tester_node_failed", error=str(e))
+        _save_execution_on_error(state["project_id"], "tester", str(e), start_time)
         await pub.agent_error("tester", str(e))
         return _error_updates(state, "testing", str(e))
 
 
 async def documentation_node(state: GraphState) -> dict:
-    """Node: Documentation Agent — produces technical documentation."""
     logger.info("node:documentation_agent", project_id=state["project_id"])
     if _should_skip(state, "documentation"):
         logger.info("documentation_agent skipped (resume)")
@@ -244,6 +394,7 @@ async def documentation_node(state: GraphState) -> dict:
     agent = _get_registry().get_agent("documentation")
     pub = _publisher(state)
 
+    start_time = datetime.now(UTC)
     try:
         await pub.agent_started("documentation")
         updates = await agent.process(state)
@@ -252,22 +403,32 @@ async def documentation_node(state: GraphState) -> dict:
             logger.warning("documentation_validation_issues", errors=errors)
         updates["completed_steps"] = ["documentation"]
         merged = {**state, **updates}
-        _save_step_checkpoint(merged, "documentation")
+        end_time = datetime.now(UTC)
         tu = (updates.get("token_usage") or [{}])[-1]
-        await pub.agent_completed("documentation", updates.get("duration_ms", 0), tu)
+        duration_ms = int((end_time - start_time).total_seconds() * 1000)
+        pt = tu.get("prompt_tokens", 0)
+        ct = tu.get("completion_tokens", 0)
+
+        _save_step_checkpoint(
+            merged, "documentation",
+            start_time=start_time, duration_ms=duration_ms,
+            input_tokens=pt, output_tokens=ct,
+        )
+        _sync_save_agent_execution(
+            project_id=state["project_id"], agent_type="documentation",
+            status="completed", started_at=start_time, ended_at=end_time,
+            input_tokens=pt, output_tokens=ct,
+        )
+        await pub.agent_completed("documentation", duration_ms, tu)
         return updates
     except Exception as e:
         logger.error("documentation_node_failed", error=str(e))
+        _save_execution_on_error(state["project_id"], "documentation", str(e), start_time)
         await pub.agent_error("documentation", str(e))
         return _error_updates(state, "documentation", str(e))
 
 
 async def validate_input_node(state: GraphState) -> dict:
-    """Node: Validate the initial input before pipeline execution.
-
-    During resume (``resume_mode=True``), skips validation since the
-    state was already validated on the initial run.
-    """
     logger.info("node:validate_input", project_id=state["project_id"])
 
     if state.get("resume_mode", False):
@@ -283,7 +444,6 @@ async def validate_input_node(state: GraphState) -> dict:
             "revision": state["revision"] + 1,
         }
 
-    # Mark requirements as the next pending step
     return {
         "status": "running",
         "revision": state["revision"] + 1,
@@ -291,7 +451,6 @@ async def validate_input_node(state: GraphState) -> dict:
 
 
 async def persistence_node(state: GraphState) -> dict:
-    """Node: Final state — persist artifacts, save checkpoints, and mark complete."""
     from datetime import datetime
 
     logger.info("node:persistence", project_id=state["project_id"])
@@ -299,14 +458,12 @@ async def persistence_node(state: GraphState) -> dict:
     try:
         from app.services.storage_service import storage_service
 
-        # Save full-state checkpoint to disk
         storage_service.save_checkpoint(
             project_id=state["project_id"],
             state=state,
             description="Pipeline complete",
         )
 
-        # Save execution log for the finalization step
         storage_service.save_execution_log(
             state["project_id"],
             {
@@ -318,10 +475,13 @@ async def persistence_node(state: GraphState) -> dict:
                 "pending_steps": [],
                 "error_count": len(state.get("errors", [])),
                 "warning_count": len(state.get("warnings", [])),
+                "duration_ms": 0,
+                "started_at": None,
+                "input_tokens": 0,
+                "output_tokens": 0,
             },
         )
 
-        # Persist generated source code to disk
         source = state.get("source_code")
         if source and isinstance(source, dict):
             files = source.get("files", [])
@@ -332,7 +492,6 @@ async def persistence_node(state: GraphState) -> dict:
                     revision=state.get("revision", 1),
                 )
 
-        # Save project manifest
         manifest = {
             "project_id": state["project_id"],
             "status": "completed",
@@ -369,7 +528,6 @@ async def persistence_node(state: GraphState) -> dict:
 
 
 async def error_node(state: GraphState) -> dict:
-    """Node: Handle unrecoverable pipeline errors."""
     from datetime import datetime
 
     logger.error(
@@ -387,7 +545,6 @@ async def error_node(state: GraphState) -> dict:
 
 
 def _error_updates(state: GraphState, step: str, error_msg: str) -> dict:
-    """Build error state updates for a failed node."""
     return {
         "errors": [{"step": step, "message": error_msg, "agent": state.get("current_agent")}],
         "status": "failed",

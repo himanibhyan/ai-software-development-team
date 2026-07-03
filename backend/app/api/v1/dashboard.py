@@ -11,6 +11,7 @@ from app.api.deps import verify_auth
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.models.db.artifact import ArtifactModel
+from app.models.db.execution import ExecutionModel
 from app.models.db.project import ProjectModel
 from app.services.storage_service import storage_service
 
@@ -18,16 +19,21 @@ logger = get_logger(__name__)
 
 router = APIRouter(dependencies=[Depends(verify_auth)])
 
+AGENT_EXECUTION_ORDER = [
+    "requirements",
+    "architect",
+    "developer",
+    "code_review",
+    "tester",
+    "documentation",
+]
+
 
 @router.get("/metrics", tags=["Metrics"])
 async def get_metrics(
     session: AsyncSession = Depends(get_db_session),
 ) -> dict:
-    """Return aggregate metrics across all projects.
-
-    Computes project counts by status, total artifacts, and average
-    generation time for completed projects.
-    """
+    """Return aggregate metrics across all projects."""
     total = await session.scalar(select(func.count()).select_from(ProjectModel))
     running = await session.scalar(
         select(func.count()).select_from(ProjectModel).where(ProjectModel.status.in_(["running", "refining"]))
@@ -73,9 +79,9 @@ async def get_project_executions(
 ) -> dict:
     """Return per-agent execution data for a project.
 
-    Reads from execution logs on disk, which are populated by the
-    pipeline after every agent step. Complements the per-agent
-    artifact data from the project detail endpoint.
+    Primary source: agent_executions table (populated by each agent node
+    during pipeline execution). Falls back to NDJSON logs for projects
+    that ran before the table was populated.
     """
     project = await session.execute(
         select(ProjectModel)
@@ -89,56 +95,72 @@ async def get_project_executions(
             detail=f"Project {project_id} not found",
         )
 
-    logs = storage_service.load_execution_logs(str(project_id))
+    project_status = project.status.value if hasattr(project.status, "value") else project.status
 
-    agent_steps = [
-        "requirements",
-        "architect",
-        "developer",
-        "code_review",
-        "tester",
-        "documentation",
-    ]
+    # Fetch execution records from DB
+    result = await session.execute(
+        select(ExecutionModel)
+        .where(ExecutionModel.project_id == project_id)
+        .order_by(ExecutionModel.started_at.asc())
+    )
+    db_executions = result.scalars().all()
 
+    # Build lookup: agent_type -> execution record
+    exec_by_agent: dict[str, ExecutionModel] = {}
+    for ex in db_executions:
+        exec_by_agent[ex.agent_type] = ex
+
+    # Fetch NDJSON log entries as fallback
+    ndjson_logs = storage_service.load_execution_logs(str(project_id))
+
+    # Build artifact map from project_artifacts table
     artifact_map: dict[str, bool] = {}
     for a in project.artifacts:
         artifact_map[a.agent_type] = True
 
     executions = []
-    for agent in agent_steps:
-        agent_logs = [e for e in logs if e.get("agent") == agent]
-
-        started_at = None
-        completed_at = None
-        status = "pending"
-        error_count = 0
-        duration_ms = 0
-
-        if agent_logs:
-            completed_at = agent_logs[-1].get("timestamp")
-            status = "completed" if artifact_map.get(agent) else "completed"
-            error_count = agent_logs[-1].get("error_count", 0)
-            raw_ms = agent_logs[-1].get("duration_ms", 0)
-            if raw_ms:
-                duration_ms = raw_ms
-
+    for agent in AGENT_EXECUTION_ORDER:
+        db_ex = exec_by_agent.get(agent)
         artifact_generated = artifact_map.get(agent, False)
 
-        if project.status == "failed" and not artifact_generated:
-            checkpoint_logs = [e for e in logs if e.get("agent") == agent]
-            if not checkpoint_logs:
-                status = "failed"
-            elif error_count > 0 or not artifact_generated:
-                status = "failed"
+        if db_ex:
+            started_at = db_ex.started_at.isoformat() if db_ex.started_at else None
+            ended_at = db_ex.ended_at.isoformat() if db_ex.ended_at else None
+            exec_status = db_ex.status
+            duration_ms = db_ex.duration_ms or 0
+            error_count = 1 if db_ex.error else 0
+        else:
+            # Fallback: derive from NDJSON logs
+            agent_logs = [e for e in ndjson_logs if e.get("agent") == agent]
+            started_at = None
+            ended_at = None
+            exec_status = "pending"
+            duration_ms = 0
+            error_count = 0
 
-        if project.status == "running" and not artifact_generated:
-            status = "running"
+            if agent_logs:
+                last_log = agent_logs[-1]
+                started_at = last_log.get("started_at")
+                ended_at = last_log.get("timestamp")
+                duration_ms = last_log.get("duration_ms", 0)
+                error_count = last_log.get("error_count", 0)
+                log_status = last_log.get("status", "unknown")
+                if log_status == "failed" or error_count > 0:
+                    exec_status = "failed"
+                elif log_status == "completed":
+                    exec_status = "completed"
+                elif project_status in ("running", "refining"):
+                    exec_status = "running"
+
+            # Infer status for failed projects with no logs/artifacts
+            if project_status == "failed" and not artifact_generated and not agent_logs:
+                exec_status = "failed"
 
         executions.append({
             "agent_type": agent,
-            "status": status,
+            "status": exec_status,
             "started_at": started_at,
-            "completed_at": completed_at,
+            "completed_at": ended_at,
             "duration_ms": duration_ms,
             "artifact_generated": artifact_generated,
             "error_count": error_count,
@@ -146,7 +168,7 @@ async def get_project_executions(
 
     return {
         "project_id": str(project_id),
-        "project_status": project.status.value if hasattr(project.status, "value") else project.status,
+        "project_status": project_status,
         "executions": executions,
     }
 
@@ -159,7 +181,6 @@ async def get_project_logs(
     """Return execution log entries for a project.
 
     Reads from the NDJSON execution log file written by the pipeline.
-    Entries are ordered chronologically (oldest first).
     """
     logs = storage_service.load_execution_logs(str(project_id))
 
