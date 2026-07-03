@@ -122,7 +122,7 @@ class TestGenerate:
     async def test_parse_error_raises_llm_exception(self, llm, mock_openai_client):
         llm._client = mock_openai_client
         mock_openai_client.chat.completions.create.return_value = _MockChatResponse(
-            content="not valid json at all",
+            content='{"bad": "data"}',
             usage=_MockUsage(),
         )
 

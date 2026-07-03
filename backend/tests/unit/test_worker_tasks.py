@@ -161,14 +161,20 @@ class TestTaskResultFormat:
     @patch("app.worker.tasks.llm_service")
     @patch("app.worker.tasks.get_pipeline")
     @patch("app.worker.tasks.create_initial_state")
+    @patch("app.worker.tasks._sync_save_artifacts")
     def test_returns_correct_structure(
         self,
+        mock_save_artifacts,
         mock_create_state,
         mock_get_pipeline,
         mock_llm,
     ):
         mock_create_state.return_value = _dummy_state()
         mock_llm.is_available = False
+        mock_save_artifacts.return_value = [
+            "requirements", "architecture", "source_code",
+            "test_suite", "documentation", "review_report",
+        ]
 
         project_id = str(uuid4())
         final_state = _final_state(
@@ -348,14 +354,20 @@ class TestAsyncBridgeSafety:
     @patch("app.worker.tasks.llm_service")
     @patch("app.worker.tasks.get_pipeline")
     @patch("app.worker.tasks.create_initial_state")
+    @patch("app.worker.tasks._sync_save_artifacts")
     def test_can_instantiate_and_invoke_pipeline_directly(
         self,
+        mock_save_artifacts,
         mock_create_state,
         mock_get_pipeline,
         mock_llm,
     ):
         mock_create_state.return_value = _dummy_state()
         mock_llm.is_available = False
+        mock_save_artifacts.return_value = [
+            "requirements", "architecture", "source_code",
+            "test_suite", "documentation", "review_report",
+        ]
 
         result_value = _final_state(status="completed", revision=2)
         mock_pipeline = MagicMock()
@@ -370,14 +382,20 @@ class TestAsyncBridgeSafety:
     @patch("app.worker.tasks.llm_service")
     @patch("app.worker.tasks.get_pipeline")
     @patch("app.worker.tasks.create_initial_state")
+    @patch("app.worker.tasks._sync_save_artifacts")
     def test_avoids_event_loop_leak(
         self,
+        mock_save_artifacts,
         mock_create_state,
         mock_get_pipeline,
         mock_llm,
     ):
         mock_create_state.return_value = _dummy_state()
         mock_llm.is_available = False
+        mock_save_artifacts.return_value = [
+            "requirements", "architecture", "source_code",
+            "test_suite", "documentation", "review_report",
+        ]
 
         mock_pipeline = MagicMock()
         mock_pipeline.ainvoke = AsyncMock(return_value=_final_state(status="completed", revision=1))
@@ -401,8 +419,10 @@ class TestLlmInitialization:
     @patch("app.worker.tasks.llm_service")
     @patch("app.worker.tasks.get_pipeline")
     @patch("app.worker.tasks.create_initial_state")
+    @patch("app.worker.tasks._sync_save_artifacts")
     def test_initializes_llm_and_registry_when_available(
         self,
+        mock_save_artifacts,
         mock_create_state,
         mock_get_pipeline,
         mock_llm,
@@ -414,6 +434,10 @@ class TestLlmInitialization:
         mock_create_state.return_value = _dummy_state()
         mock_llm.is_available = True
         mock_llm.initialize = AsyncMock()
+        mock_save_artifacts.return_value = [
+            "requirements", "architecture", "source_code",
+            "test_suite", "documentation", "review_report",
+        ]
 
         mock_pipeline = MagicMock()
         mock_pipeline.ainvoke = AsyncMock(return_value=_final_state(status="completed", revision=1))
@@ -428,8 +452,10 @@ class TestLlmInitialization:
     @patch("app.worker.tasks.llm_service")
     @patch("app.worker.tasks.get_pipeline")
     @patch("app.worker.tasks.create_initial_state")
+    @patch("app.worker.tasks._sync_save_artifacts")
     def test_skips_initialization_when_already_initialized(
         self,
+        mock_save_artifacts,
         mock_create_state,
         mock_get_pipeline,
         mock_llm,
@@ -438,6 +464,10 @@ class TestLlmInitialization:
 
         mock_create_state.return_value = _dummy_state()
         mock_llm.is_available = True
+        mock_save_artifacts.return_value = [
+            "requirements", "architecture", "source_code",
+            "test_suite", "documentation", "review_report",
+        ]
 
         mock_pipeline = MagicMock()
         mock_pipeline.ainvoke = AsyncMock(return_value=_final_state(status="completed", revision=1))

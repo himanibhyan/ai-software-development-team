@@ -1,71 +1,101 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCreateProject } from '@/hooks/useCreateProject';
+import { useProjects } from '@/hooks/useProjects';
+import { useProjectDetail } from '@/hooks/useProjectDetail';
+import { useProjectExecutions } from '@/hooks/useProjectExecutions';
+import { useExecutionLogs } from '@/hooks/useExecutionLogs';
+import { useMetrics } from '@/hooks/useMetrics';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Sparkles, Loader2, CheckCircle2, ArrowUpRight } from 'lucide-react';
-import { AGENT_LABELS, AGENT_ORDER } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Sparkles, Loader2, CheckCircle2, Eye, History, Clock, XCircle, AlertCircle, FileText, Activity, BarChart3, ListChecks, Terminal } from 'lucide-react';
+import { AGENT_TO_FIELD, AGENT_WORKFLOW_LABELS } from '@/lib/types';
+import type { AgentExecution, ExecutionLogEntry } from '@/lib/types';
 
-const AGENT_CARD_CONFIG = [
-  { border: 'border-l-primary', iconColor: 'text-primary', bgBar: 'bg-primary' },
-  { border: 'border-l-tertiary', iconColor: 'text-tertiary', bgBar: 'bg-tertiary' },
-  { border: 'border-l-secondary', iconColor: 'text-secondary', bgBar: 'bg-secondary' },
-  { border: 'border-l-outline', iconColor: 'text-outline', bgBar: 'bg-outline' },
-  { border: 'border-l-primary-container', iconColor: 'text-primary-container', bgBar: 'bg-primary-container' },
-  { border: 'border-l-secondary-container', iconColor: 'text-secondary-container', bgBar: 'bg-secondary-container' },
+const AGENT_CARD_CONFIG: Record<string, { border: string; iconColor: string; bgBar: string }> = {
+  requirements: { border: 'border-l-primary', iconColor: 'text-primary', bgBar: 'bg-primary' },
+  architect: { border: 'border-l-tertiary', iconColor: 'text-tertiary', bgBar: 'bg-tertiary' },
+  developer: { border: 'border-l-secondary', iconColor: 'text-secondary', bgBar: 'bg-secondary' },
+  code_review: { border: 'border-l-outline', iconColor: 'text-outline', bgBar: 'bg-outline' },
+  tester: { border: 'border-l-primary-container', iconColor: 'text-primary-container', bgBar: 'bg-primary-container' },
+  documentation: { border: 'border-l-secondary-container', iconColor: 'text-secondary-container', bgBar: 'bg-secondary-container' },
+};
+
+const AGENT_ORDER_DISPLAY = [
+  'requirements',
+  'architect',
+  'developer',
+  'code_review',
+  'tester',
+  'documentation',
 ];
 
-const AGENT_GRAPH_NODES = [
-  { x: 200, y: 100, label: 'ARCH', color: '#b0c6ff', delay: '0s' },
-  { x: 400, y: 200, label: 'DEV', color: '#4edea3', delay: '-1s' },
-  { x: 600, y: 150, label: 'TEST', color: '#d0bcff', delay: '-2s' },
-  { x: 200, y: 300, label: 'DOCS', color: '#568dff', delay: '-3s' },
-  { x: 600, y: 300, label: 'PM', color: '#b0c6ff', delay: '-4s' },
-];
+function statusBadge(status: string) {
+  switch (status) {
+    case 'completed':
+      return <Badge variant="success"><CheckCircle2 className="h-3 w-3 mr-1" /> Completed</Badge>;
+    case 'running':
+    case 'refining':
+      return <Badge variant="info"><Loader2 className="h-3 w-3 mr-1 animate-spin" /> {status}</Badge>;
+    case 'failed':
+      return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" /> Failed</Badge>;
+    default:
+      return <Badge variant="warning"><Clock className="h-3 w-3 mr-1" /> {status}</Badge>;
+  }
+}
 
-const GRAPH_LINES = [
-  { d: 'M200,100 L400,200', gradient: 'url(#grad1)' },
-  { d: 'M400,200 L600,150', gradient: 'url(#grad2)' },
-  { d: 'M400,200 L200,300', gradient: 'url(#grad3)' },
-  { d: 'M600,150 L600,300', gradient: 'url(#grad4)' },
-];
+function formatDuration(ms: number): string {
+  if (ms <= 0) return '—';
+  if (ms < 1000) return `${ms}ms`;
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
+  const minutes = Math.floor(ms / 60000);
+  const seconds = Math.round((ms % 60000) / 1000);
+  return `${minutes}m ${seconds}s`;
+}
 
-const METRIC_BARS = [
-  { h: '40%', delay: '0.1s' },
-  { h: '60%', delay: '0.2s' },
-  { h: '55%', delay: '0.3s' },
-  { h: '80%', delay: '0.4s' },
-  { h: '70%', delay: '0.5s' },
-  { h: '84%', delay: '0.6s', active: true },
-  { h: '5%', delay: '0s', empty: true },
-  { h: '5%', delay: '0s', empty: true },
-];
+function formatTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
 
-const UPCOMING_TASKS = [
-  { title: 'Implement Redis Caching', priority: 'High', assignee: 'Developer, PM', priorityClass: 'bg-primary/10 text-primary border-primary/20' },
-  { title: 'Documentation Audit', priority: 'Med', assignee: 'Doc Gen', priorityClass: 'bg-outline-variant/30 text-outline' },
-  { title: 'Edge Case Testing v2', priority: 'Critical', assignee: 'Tester', priorityClass: 'bg-tertiary/10 text-tertiary border-tertiary/20' },
-];
-
-const TIMELINE_AGENTS = [
-  { name: 'Arch', barClass: 'bg-primary', bars: [{ left: '10%', w: '30%' }, { left: '60%', w: '15%', dim: true }] },
-  { name: 'Dev_01', barClass: 'bg-tertiary', bars: [{ left: '25%', w: '45%' }] },
-  { name: 'Test_S', barClass: 'bg-secondary', bars: [{ left: '40%', w: '20%' }, { left: '70%', w: '25%' }] },
-  { name: 'Doc_A', barClass: 'bg-primary-container', bars: [{ left: '10%', w: '80%', dim: true }] },
-];
-
-const AGENT_LOG = [
-  { level: 'info', text: 'Architect pushed schema.graphql', icon: 'text-tertiary', tag: '[INFO]' },
-  { level: 'sync', text: 'Developer pulling changes...', icon: 'text-primary', tag: '[SYNC]' },
-  { level: 'task', text: 'Tester generating test suite v4.2', icon: 'text-secondary', tag: '[TASK]' },
-  { level: 'info', text: 'Documentation syncing with Architect', icon: 'text-tertiary', tag: '[INFO]' },
-  { level: 'ping', text: 'Heartbeat signal 200ms', icon: 'text-outline', tag: '[PING]', dim: true },
-];
+function agentStatusIcon(status: string) {
+  switch (status) {
+    case 'completed':
+      return <CheckCircle2 className="h-4 w-4 text-tertiary" />;
+    case 'running':
+      return <Loader2 className="h-4 w-4 text-primary animate-spin" />;
+    case 'failed':
+      return <XCircle className="h-4 w-4 text-error" />;
+    default:
+      return <Clock className="h-4 w-4 text-outline-variant" />;
+  }
+}
 
 export default function DashboardPage() {
   const [idea, setIdea] = useState('');
   const [constraintsText, setConstraintsText] = useState('');
+  const navigate = useNavigate();
   const mutation = useCreateProject();
+
+  const { data: metrics, isLoading: metricsLoading } = useMetrics();
+  const { data: projectsData } = useProjects({ page: 1, pageSize: 5 });
+
+  const latestProject = projectsData?.items?.[0];
+  const { data: detail, isLoading: detailLoading } = useProjectDetail(latestProject?.id);
+  const { data: executionsData, isLoading: executionsLoading } = useProjectExecutions(latestProject?.id);
+  const { data: logsData, isLoading: logsLoading } = useExecutionLogs(latestProject?.id, 30);
+
+  useEffect(() => {
+    if (mutation.data) {
+      const timer = setTimeout(() => {
+        navigate(`/projects/${mutation.data.project_id}/monitor`);
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [mutation.data, navigate]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,268 +113,349 @@ export default function DashboardPage() {
     mutation.mutate({ idea: idea.trim(), constraints });
   };
 
+  const detailActive = detail?.status === 'running' || detail?.status === 'pending' || detail?.status === 'refining';
+
+  const hasExecutions = executionsData && executionsData.executions.length > 0;
+  const execByAgent: Record<string, AgentExecution> = {};
+  if (hasExecutions) {
+    for (const ex of executionsData.executions) {
+      execByAgent[ex.agent_type] = ex;
+    }
+  }
+
+  const hasLogs = logsData && logsData.entries.length > 0;
+
   return (
     <div className="space-y-6 p-6">
-      {/* Agent Pipeline Cards */}
-      <section className="grid grid-cols-6 gap-3">
-        {AGENT_ORDER.map((agent, i) => {
-          const cfg = AGENT_CARD_CONFIG[i];
-          const label = AGENT_LABELS[agent];
-          return (
-            <div
-              key={agent}
-              className={`glass-panel p-3 rounded-lg ${cfg.border} flex flex-col gap-2`}
-            >
-              <div className="flex justify-between items-start">
-                <Sparkles className={`h-4 w-4 ${cfg.iconColor}`} />
-                <div className="status-pulse pl-4 text-[10px] text-tertiary uppercase font-bold tracking-tighter">
-                  Active
-                </div>
-              </div>
-              <div className="mt-1">
-                <h4 className="text-[14px] font-semibold text-on-surface">
-                  {label.split(' ')[0]}
-                </h4>
-                <p className="text-[11px] text-on-surface-variant truncate">
-                  Processing...
-                </p>
-              </div>
-              <div className="w-full bg-surface-container-high h-1 rounded-full mt-1 overflow-hidden">
-                <div className={`${cfg.bgBar} h-full w-[45%] transition-all duration-1000`} />
-              </div>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-headline-md font-bold text-on-surface">Dashboard</h1>
+          <p className="text-body-sm text-on-surface-variant">
+            AI Software Development Team
+          </p>
+        </div>
+        <Button variant="outline" asChild>
+          <Link to="/history">
+            <History className="h-4 w-4 mr-1" /> All Projects
+          </Link>
+        </Button>
+      </div>
+
+      {/* Metrics Cards */}
+      <section className="space-y-3">
+        <h2 className="text-headline-sm text-on-surface flex items-center gap-2">
+          <BarChart3 className="h-5 w-5 text-primary" /> Project Metrics
+        </h2>
+        {metricsLoading ? (
+          <div className="grid grid-cols-6 gap-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-20 rounded-xl bg-surface-container-high" />
+            ))}
+          </div>
+        ) : metrics ? (
+          <div className="grid grid-cols-6 gap-3">
+            <div className="glass-panel rounded-xl p-3 flex flex-col gap-1">
+              <span className="text-code-label text-outline-variant uppercase font-mono">Total Projects</span>
+              <span className="text-headline-md font-bold text-on-surface">{metrics.total_projects}</span>
             </div>
-          );
-        })}
+            <div className="glass-panel rounded-xl p-3 flex flex-col gap-1 border-l-2 border-l-tertiary">
+              <span className="text-code-label text-outline-variant uppercase font-mono">Completed</span>
+              <span className="text-headline-md font-bold text-tertiary">{metrics.completed_projects}</span>
+            </div>
+            <div className="glass-panel rounded-xl p-3 flex flex-col gap-1 border-l-2 border-l-error">
+              <span className="text-code-label text-outline-variant uppercase font-mono">Failed</span>
+              <span className="text-headline-md font-bold text-error">{metrics.failed_projects}</span>
+            </div>
+            <div className="glass-panel rounded-xl p-3 flex flex-col gap-1 border-l-2 border-l-primary">
+              <span className="text-code-label text-outline-variant uppercase font-mono">Running</span>
+              <span className="text-headline-md font-bold text-primary">{metrics.running_projects}</span>
+            </div>
+            <div className="glass-panel rounded-xl p-3 flex flex-col gap-1">
+              <span className="text-code-label text-outline-variant uppercase font-mono">Artifacts</span>
+              <span className="text-headline-md font-bold text-on-surface">{metrics.total_artifacts}</span>
+            </div>
+            <div className="glass-panel rounded-xl p-3 flex flex-col gap-1">
+              <span className="text-code-label text-outline-variant uppercase font-mono">Avg Gen Time</span>
+              <span className="text-headline-md font-bold text-on-surface">
+                {metrics.average_generation_time_seconds > 0
+                  ? formatDuration(metrics.average_generation_time_seconds * 1000)
+                  : '—'}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="glass-panel rounded-xl p-6 text-center text-on-surface-variant">
+            No data available yet.
+          </div>
+        )}
       </section>
 
-      {/* Main Content: Graph + Metrics */}
-      <div className="grid grid-cols-12 gap-6">
-        {/* Agent Communication Graph */}
-        <div className="col-span-8 glass-panel rounded-xl overflow-hidden relative min-h-[450px]">
-          <div className="absolute top-4 left-4 z-10">
-            <h3 className="text-headline-sm text-on-surface">Agent Communication Graph</h3>
-            <p className="text-body-sm text-on-surface-variant">Real-time collaboration flux</p>
+      {/* Workflow Stages — from latest project */}
+      {detailLoading ? (
+        <section>
+          <Skeleton className="h-6 w-64 mb-3 bg-surface-container-high" />
+          <div className="grid grid-cols-6 gap-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-32 rounded-xl bg-surface-container-high" />
+            ))}
           </div>
-          <div
-            className="absolute inset-0 opacity-10"
-            style={{ backgroundImage: 'radial-gradient(#424655 0.5px, transparent 0.5px)', backgroundSize: '24px 24px' }}
-          />
-          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 800 400">
-            {GRAPH_LINES.map((line, i) => (
-              <path
-                key={i}
-                className="agent-line opacity-50"
-                d={line.d}
-                fill="none"
-                stroke={line.gradient}
-                strokeWidth="1.5"
-              />
-            ))}
-            <defs>
-              <linearGradient id="grad1" x1="0%" x2="100%" y1="0%" y2="100%">
-                <stop offset="0%" stopColor="#b0c6ff" stopOpacity="1" />
-                <stop offset="100%" stopColor="#4edea3" stopOpacity="1" />
-              </linearGradient>
-              <linearGradient id="grad2" x1="0%" x2="100%" y1="0%" y2="100%">
-                <stop offset="0%" stopColor="#4edea3" stopOpacity="1" />
-                <stop offset="100%" stopColor="#d0bcff" stopOpacity="1" />
-              </linearGradient>
-              <linearGradient id="grad3" x1="0%" x2="100%" y1="0%" y2="100%">
-                <stop offset="0%" stopColor="#4edea3" stopOpacity="1" />
-                <stop offset="100%" stopColor="#568dff" stopOpacity="1" />
-              </linearGradient>
-              <linearGradient id="grad4" x1="0%" x2="100%" y1="0%" y2="100%">
-                <stop offset="0%" stopColor="#d0bcff" stopOpacity="1" />
-                <stop offset="100%" stopColor="#b0c6ff" stopOpacity="1" />
-              </linearGradient>
-            </defs>
-            {AGENT_GRAPH_NODES.map((node, i) => (
-              <g key={i} className="floating-node" style={{ animationDelay: node.delay }}>
-                <g transform={`translate(${node.x},${node.y})`}>
-                  <circle fill="#1A1A1A" r={node.label === 'DEV' ? 35 : node.label === 'PM' ? 30 : node.label === 'TEST' ? 28 : 25} stroke={node.color} strokeWidth="2" />
-                  <text
-                    fill={node.color}
-                    fontFamily="JetBrains Mono"
-                    fontSize={node.label === 'DEV' ? 14 : 12}
-                    textAnchor="middle"
-                    y="5"
-                  >
-                    {node.label}
-                  </text>
-                </g>
-              </g>
-            ))}
-          </svg>
+        </section>
+      ) : detail ? (
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-headline-sm text-on-surface flex items-center gap-2">
+              <Activity className="h-5 w-5 text-primary" />
+              <span className="truncate max-w-[300px]">
+                {detail.idea.length > 50 ? detail.idea.slice(0, 50) + '...' : detail.idea}
+              </span>
+              {statusBadge(detail.status)}
+            </h2>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" asChild>
+                <Link to={`/projects/${detail.id}`}>
+                  <Eye className="h-3 w-3 mr-1" /> Results
+                </Link>
+              </Button>
+              <Button variant="gradient" size="sm" asChild>
+                <Link to={`/projects/${detail.id}/monitor`}>
+                  <Loader2 className="h-3 w-3 mr-1" /> Monitor
+                </Link>
+              </Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-6 gap-3">
+            {AGENT_ORDER_DISPLAY.map((agent) => {
+              const cfg = AGENT_CARD_CONFIG[agent];
+              const label = AGENT_WORKFLOW_LABELS[agent];
+              const field = AGENT_TO_FIELD[agent as keyof typeof AGENT_TO_FIELD];
+              const generated = detail[field] != null;
+              const exec = execByAgent[agent];
 
-          {/* Mini Terminal Log */}
-          <div className="absolute bottom-4 right-4 w-72 h-40 glass-panel rounded border border-outline-variant/30 p-2 overflow-hidden flex flex-col font-mono text-code-label">
-            <div className="flex justify-between items-center mb-1 text-outline">
-              <span>AGENT_COMM_LOG</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-tertiary shadow-[0_0_8px_#4edea3]" />
-            </div>
-            <div className="flex-1 space-y-1 text-[10px]">
-              {AGENT_LOG.map((entry, i) => (
-                <p key={i} className={`text-on-surface-variant ${entry.dim ? 'opacity-50' : ''}`}>
-                  <span className={entry.icon}>{entry.tag}</span> {entry.text}
-                </p>
-              ))}
-            </div>
+              const execStatus = exec?.status ?? (generated ? 'completed' : detailActive ? 'running' : 'pending');
+              const startTime = exec?.started_at ?? null;
+              const completionTime = exec?.completed_at ?? null;
+              const errorCount = exec?.error_count ?? 0;
+              const durationMs = exec?.duration_ms ?? 0;
+
+              return (
+                <div
+                  key={agent}
+                  className={`glass-panel p-3 rounded-lg ${cfg.border} flex flex-col gap-2 min-h-[140px]`}
+                >
+                  <div className="flex justify-between items-start">
+                    <Sparkles className={`h-4 w-4 ${cfg.iconColor}`} />
+                    <span className="flex items-center gap-1">
+                      {agentStatusIcon(execStatus)}
+                      <span className={`text-[10px] uppercase font-bold tracking-tighter ${
+                        execStatus === 'completed' ? 'text-tertiary' :
+                        execStatus === 'running' ? 'text-primary' :
+                        execStatus === 'failed' ? 'text-error' :
+                        'text-outline-variant'
+                      }`}>
+                        {execStatus}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="mt-auto">
+                    <h4 className="text-[14px] font-semibold text-on-surface">
+                      {label}
+                    </h4>
+                    <p className="text-[11px] text-on-surface-variant truncate font-mono mt-0.5">
+                      {agent}
+                    </p>
+                  </div>
+                  <div className="w-full bg-surface-container-high h-1 rounded-full overflow-hidden">
+                    <div
+                      className={`${cfg.bgBar} h-full transition-all duration-1000 ${generated ? 'w-full' : detailActive ? 'w-[45%] animate-pulse' : 'w-0'}`}
+                    />
+                  </div>
+                  <div className="text-[10px] text-on-surface-variant font-mono space-y-0.5 mt-1">
+                    {startTime && startTime !== '—' && (
+                      <p className="flex items-center gap-1">
+                        <Clock className="h-3 w-3 shrink-0" />
+                        Start: {formatTime(startTime)}
+                      </p>
+                    )}
+                    {completionTime && completionTime !== '—' && (
+                      <p className="flex items-center gap-1">
+                        <CheckCircle2 className="h-3 w-3 shrink-0 text-tertiary" />
+                        End: {formatTime(completionTime)}
+                      </p>
+                    )}
+                    {durationMs > 0 && (
+                      <p className="flex items-center gap-1">
+                        <Activity className="h-3 w-3 shrink-0" />
+                        Duration: {formatDuration(durationMs)}
+                      </p>
+                    )}
+                    {generated && (
+                      <p className="flex items-center gap-1 text-tertiary">
+                        <FileText className="h-3 w-3 shrink-0" />
+                        Artifact generated
+                      </p>
+                    )}
+                    {execStatus === 'failed' && (
+                      <p className="flex items-center gap-1 text-error">
+                        <AlertCircle className="h-3 w-3 shrink-0" />
+                        {errorCount > 0 ? `${errorCount} error(s)` : 'Failed'}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : latestProject ? null : null}
+
+      {/* Execution Timeline + Live Logs */}
+      <div className="grid grid-cols-12 gap-6">
+        {/* Execution Timeline */}
+        <div className="col-span-7 glass-panel rounded-xl flex flex-col overflow-hidden min-h-[300px]">
+          <div className="p-4 border-b border-outline-variant bg-surface-container-low/50 flex items-center gap-2">
+            <ListChecks className="h-5 w-5 text-primary" />
+            <h3 className="text-headline-sm text-[16px] text-on-surface">Project Execution Timeline</h3>
+          </div>
+          <div className="flex-1 p-4 font-mono text-code-label overflow-y-auto">
+            {executionsLoading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-8 bg-surface-container-high" />
+                ))}
+              </div>
+            ) : hasExecutions ? (
+              <div className="space-y-0">
+                <div className="flex border-b border-outline-variant/30 pb-2 text-outline text-[10px]">
+                  <div className="w-28 shrink-0">Agent</div>
+                  <div className="w-20 shrink-0 text-center">Status</div>
+                  <div className="w-24 shrink-0 text-center">Duration</div>
+                  <div className="w-24 shrink-0 text-center">Time</div>
+                  <div className="flex-1 text-center">Artifact</div>
+                </div>
+                {executionsData.executions.map((ex) => (
+                  <div
+                    key={ex.agent_type}
+                    className={`flex items-center py-2.5 text-[11px] border-b border-outline-variant/10 ${
+                      ex.status === 'running' ? 'bg-primary/5' : ''
+                    }`}
+                  >
+                    <div className="w-28 shrink-0 text-on-surface font-semibold flex items-center gap-1.5">
+                      <span className={`w-1.5 h-1.5 rounded-full ${
+                        ex.status === 'completed' ? 'bg-tertiary' :
+                        ex.status === 'running' ? 'bg-primary animate-pulse' :
+                        ex.status === 'failed' ? 'bg-error' :
+                        'bg-outline-variant'
+                      }`} />
+                      {AGENT_WORKFLOW_LABELS[ex.agent_type] || ex.agent_type}
+                    </div>
+                    <div className="w-20 shrink-0 text-center">
+                      <span className={`text-[10px] uppercase font-bold ${
+                        ex.status === 'completed' ? 'text-tertiary' :
+                        ex.status === 'running' ? 'text-primary' :
+                        ex.status === 'failed' ? 'text-error' :
+                        'text-outline-variant'
+                      }`}>
+                        {ex.status}
+                      </span>
+                    </div>
+                    <div className="w-24 shrink-0 text-center text-on-surface-variant">
+                      {formatDuration(ex.duration_ms)}
+                    </div>
+                    <div className="w-24 shrink-0 text-center text-on-surface-variant">
+                      {formatTime(ex.completed_at || ex.started_at)}
+                    </div>
+                    <div className="flex-1 text-center">
+                      {ex.artifact_generated ? (
+                        <span className="text-tertiary flex items-center justify-center gap-1">
+                          <CheckCircle2 className="h-3 w-3" /> Generated
+                        </span>
+                      ) : ex.status === 'failed' ? (
+                        <span className="text-error flex items-center justify-center gap-1">
+                          <AlertCircle className="h-3 w-3" /> {ex.error_count > 0 ? `${ex.error_count} error(s)` : 'Failed'}
+                        </span>
+                      ) : (
+                        <span className="text-outline-variant">—</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : detail ? (
+              <div className="flex items-center justify-center h-full text-on-surface-variant text-body-sm">
+                No execution data available yet. Pipeline may still be starting.
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-full text-on-surface-variant text-body-sm">
+                No data available yet.
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Real-time Metrics Panel */}
-        <div className="col-span-4 space-y-6">
-          <div className="glass-panel rounded-xl p-4 flex flex-col gap-4">
-            <h3 className="text-headline-sm text-[16px] text-on-surface flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" />
-              Real-time Metrics
-            </h3>
-            {/* Token Usage */}
-            <div className="space-y-2">
-              <div className="flex justify-between text-body-sm">
-                <span className="text-on-surface-variant">Token Usage</span>
-                <span className="text-on-surface font-mono">842k / 1M</span>
-              </div>
-              <div className="relative h-12 flex items-end">
-                <div className="flex-1 flex gap-1 h-8">
-                  {METRIC_BARS.map((bar, i) => (
-                    <div
-                      key={i}
-                      className={`flex-1 rounded-t-sm bar-grow ${bar.empty ? 'bg-surface-container-high' : bar.active ? 'bg-primary relative' : 'bg-primary/20'}`}
-                      style={{
-                        height: bar.h,
-                        animationDelay: bar.delay,
-                      }}
-                    >
-                      {bar.active && (
-                        <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-primary rounded-full blur-[2px] animate-pulse" />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
+        {/* Live Logs */}
+        <div className="col-span-5 glass-panel rounded-xl flex flex-col overflow-hidden min-h-[300px]">
+          <div className="p-4 border-b border-outline-variant bg-surface-container-low/50 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Terminal className="h-5 w-5 text-primary" />
+              <h3 className="text-headline-sm text-[16px] text-on-surface">Live Logs</h3>
             </div>
-            {/* Code Velocity */}
-            <div className="space-y-2 border-t border-outline-variant pt-4">
-              <div className="flex justify-between text-body-sm">
-                <span className="text-on-surface-variant">Code Gen Velocity</span>
-                <span className="text-tertiary font-mono">+12.4% <ArrowUpRight className="h-3 w-3 inline" /></span>
+            {hasLogs && (
+              <span className="text-code-label text-outline-variant font-mono text-[10px]">
+                {logsData.entries.length} entries
+              </span>
+            )}
+          </div>
+          <div className="flex-1 overflow-y-auto font-mono text-code-label bg-[#0a0a0a]">
+            {logsLoading ? (
+              <div className="p-4 space-y-2">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Skeleton key={i} className="h-4 bg-surface-container-high w-full" />
+                ))}
               </div>
-              <div className="h-16 w-full relative">
-                <svg className="w-full h-full" viewBox="0 0 200 60">
-                  <path
-                    className="chart-draw"
-                    d="M0,50 Q20,40 40,45 T80,20 T120,35 T160,10 T200,25"
-                    fill="none"
-                    stroke="#4edea3"
-                    strokeWidth="2"
-                  />
-                  <path
-                    d="M0,50 Q20,40 40,45 T80,20 T120,35 T160,10 T200,25 V60 H0 Z"
-                    fill="url(#velocityGrad)"
-                    opacity="0.1"
-                  />
-                  <defs>
-                    <linearGradient id="velocityGrad" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#4edea3" />
-                      <stop offset="100%" stopColor="#4edea3" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                </svg>
+            ) : hasLogs ? (
+              <div className="p-3 space-y-1">
+                {logsData.entries.map((entry: ExecutionLogEntry, i: number) => (
+                  <div
+                    key={i}
+                    className={`text-[10px] leading-5 ${
+                      entry.error_count > 0 ? 'text-error' :
+                      entry.status === 'completed' ? 'text-tertiary' :
+                      entry.agent === 'persistence' ? 'text-primary' :
+                      'text-on-surface-variant'
+                    }`}
+                  >
+                    <span className="text-outline">[{formatTime(entry.timestamp)}]</span>{' '}
+                    <span className="text-outline-variant">[{entry.agent.toUpperCase()}]</span>{' '}
+                    <span>{entry.status}</span>
+                    {entry.completed_steps && entry.completed_steps.length > 0 && (
+                      <span className="text-outline-variant">
+                        {' '}steps: {entry.completed_steps.join(', ')}
+                      </span>
+                    )}
+                    {entry.error_count > 0 && (
+                      <span className="text-error"> [{entry.error_count} error(s)]</span>
+                    )}
+                  </div>
+                ))}
               </div>
-            </div>
-            {/* Deployment Stepper */}
-            <div className="space-y-3 border-t border-outline-variant pt-4">
-              <h4 className="text-code-label uppercase text-outline font-mono">Latest Deployment</h4>
-              <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-5 h-5 rounded-full bg-tertiary flex items-center justify-center">
-                    <CheckCircle2 className="h-3 w-3 text-on-tertiary" />
-                  </div>
-                  <div className="flex-1 border-b border-dashed border-outline-variant pb-1">
-                    <p className="text-body-sm text-on-surface">Build Succeeded</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-5 h-5 rounded-full bg-tertiary flex items-center justify-center">
-                    <CheckCircle2 className="h-3 w-3 text-on-tertiary" />
-                  </div>
-                  <div className="flex-1 border-b border-dashed border-outline-variant pb-1">
-                    <p className="text-body-sm text-on-surface">Safety Check Passed</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-5 h-5 rounded-full border-2 border-primary animate-pulse shadow-[0_0_10px_rgba(176,198,255,0.4)]" />
-                  <div className="flex-1 pb-1">
-                    <p className="text-body-sm text-primary">Pushing to Edge...</p>
-                  </div>
-                </div>
+            ) : detail ? (
+              <div className="flex items-center justify-center h-full text-on-surface-variant text-body-sm p-4 text-center">
+                No logs available yet. They will appear once the pipeline starts executing.
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center justify-center h-full text-on-surface-variant text-body-sm p-4 text-center">
+                No data available yet.
+              </div>
+            )}
+            {hasLogs && logsData.entries.length > 0 && (
+              <div className="sticky bottom-0 p-2 text-center text-[9px] text-outline-variant bg-[#0a0a0a]/80">
+                End of log
+              </div>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Task Queue + Execution Timeline */}
-      <section className="grid grid-cols-12 gap-6 h-64">
-        {/* Upcoming Tasks */}
-        <div className="col-span-4 glass-panel rounded-xl flex flex-col overflow-hidden">
-          <div className="p-4 border-b border-outline-variant bg-surface-container-low/50 flex justify-between items-center">
-            <h3 className="text-headline-sm text-[16px] text-on-surface">Upcoming Tasks</h3>
-            <span className="text-body-sm text-outline">12 Pending</span>
-          </div>
-          <div className="flex-1 overflow-y-auto custom-scrollbar">
-            <div className="divide-y divide-outline-variant/30">
-              {UPCOMING_TASKS.map((task, i) => (
-                <div key={i} className="p-3 hover:bg-surface-container-high/40 transition-colors cursor-pointer group">
-                  <div className="flex justify-between items-start">
-                    <p className="text-body-sm font-semibold text-on-surface">{task.title}</p>
-                    <span className={`text-[10px] px-1.5 rounded border ${task.priorityClass}`}>
-                      {task.priority}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-on-surface-variant mt-1">Assigned to: {task.assignee}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        {/* Execution Timeline */}
-        <div className="col-span-8 glass-panel rounded-xl flex flex-col overflow-hidden">
-          <div className="p-4 border-b border-outline-variant bg-surface-container-low/50 flex justify-between items-center">
-            <h3 className="text-headline-sm text-[16px] text-on-surface">Execution Timeline</h3>
-            <div className="flex gap-4 text-outline font-mono text-code-label">
-              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary shadow-[0_0_5px_#b0c6ff]" /> Logic</span>
-              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-tertiary shadow-[0_0_5px_#4edea3]" /> Review</span>
-              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-secondary shadow-[0_0_5px_#d0bcff]" /> QA</span>
-            </div>
-          </div>
-          <div className="flex-1 p-4 font-mono text-code-label">
-            <div className="space-y-4">
-              <div className="flex border-b border-outline-variant/30 pb-1 text-outline">
-                <div className="w-24">Agent</div>
-                <div className="flex-1 grid grid-cols-6 text-center">
-                  <span>08:00</span><span>09:00</span><span>10:00</span><span>11:00</span><span>12:00</span><span>13:00</span>
-                </div>
-              </div>
-              {TIMELINE_AGENTS.map((agent, i) => (
-                <div key={i} className="flex items-center">
-                  <div className="w-24 text-on-surface-variant">{agent.name}</div>
-                  <div className="flex-1 relative h-4 bg-surface-container-high/50 rounded-full overflow-hidden">
-                    {agent.bars.map((bar, j) => (
-                      <div
-                        key={j}
-                        className={`absolute h-full rounded-full ${bar.dim ? `${agent.barClass}/40` : agent.barClass} shadow-[0_0_8px_rgba(176,198,255,0.4)]`}
-                        style={{ left: bar.left, width: bar.w }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* New Project Form */}
       <div id="new-project-section">
@@ -416,19 +527,6 @@ export default function DashboardPage() {
             </form>
           </CardContent>
         </Card>
-      </div>
-
-      {/* System Status Footer */}
-      <div className="h-8 border-t border-outline-variant bg-surface/90 backdrop-blur-md flex items-center px-4 justify-between font-mono text-code-label text-outline rounded-b-lg">
-        <div className="flex gap-4">
-          <span><span className="text-tertiary">●</span> CPU: 12%</span>
-          <span><span className="text-primary">●</span> MEM: 4.2GB</span>
-          <span><span className="text-secondary">●</span> LATENCY: 42ms</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span>CLUSTER: us-east-prod-01</span>
-          <CheckCircle2 className="h-3 w-3 text-tertiary" />
-        </div>
       </div>
     </div>
   );

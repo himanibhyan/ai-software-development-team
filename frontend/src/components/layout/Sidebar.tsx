@@ -50,7 +50,7 @@ export function Sidebar({ isOpen, onClose, onNewProject }: SidebarProps) {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-headline-sm font-bold text-on-surface">
-                DevOS AI
+                Architect AI
               </h1>
               <p className="text-[10px] text-on-surface-variant tracking-widest uppercase">
                 Enterprise Suite

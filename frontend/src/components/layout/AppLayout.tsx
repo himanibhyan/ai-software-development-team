@@ -31,7 +31,7 @@ export function AppLayout() {
               <Menu className="h-5 w-5" />
             </Button>
             <h2 className="text-headline-md font-bold text-primary hidden sm:block">
-              DevOS Dashboard
+              Architect AI
             </h2>
           </div>
 

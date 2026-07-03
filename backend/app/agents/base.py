@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import json
 from abc import ABC, abstractmethod
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from app.config import settings
 from app.core.exceptions import AgentException
 from app.core.logging import get_logger
 from app.graph.state import GraphState
@@ -12,6 +16,39 @@ from app.models.domain.enums import AgentType
 from app.services.llm_service import LLMService
 
 logger = get_logger(__name__)
+
+FAILED_OUTPUTS_DIR = Path(settings.STORAGE_ROOT or "/app") / "storage" / "logs" / "failed_agents"
+
+
+def _save_failed_output(
+    project_id: str, agent_type: str, attempt: int,
+    system_prompt: str, user_prompt: str, raw_response: str | None,
+    error: str,
+) -> None:
+    """Persist a failed agent output to disk for post-mortem debugging."""
+    FAILED_OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+    slug = project_id[:8]
+    dump_file = FAILED_OUTPUTS_DIR / f"{timestamp}_{slug}_{agent_type}_attempt_{attempt}.json"
+    try:
+        dump_file.write_text(
+            json.dumps(
+                {
+                    "timestamp": timestamp,
+                    "project_id": project_id,
+                    "agent": agent_type,
+                    "attempt": attempt,
+                    "error": error,
+                    "system_prompt": system_prompt,
+                    "user_prompt": user_prompt,
+                    "raw_response": raw_response,
+                },
+                indent=2,
+            )
+        )
+        logger.info("failed_output_saved", path=str(dump_file))
+    except Exception as e:
+        logger.warning("failed_output_save_error", error=str(e))
 
 
 class BaseAgent(ABC):
@@ -37,6 +74,7 @@ class BaseAgent(ABC):
     def __init__(self, llm_service: LLMService) -> None:
         self.llm = llm_service
         self.max_retries: int = 2
+        self._last_errors: list[str] | None = None
 
     @property
     @abstractmethod
@@ -50,6 +88,10 @@ class BaseAgent(ABC):
     @abstractmethod
     def output_model(self) -> type[BaseModel]: ...
 
+    @property
+    def max_tokens(self) -> int | None:
+        return None
+
     def build_user_prompt(self, state: GraphState) -> str:
         """Build the user prompt from current state context."""
         context_parts = [f"## Software Idea\n{state['idea']}"]
@@ -58,28 +100,38 @@ class BaseAgent(ABC):
         return "\n\n".join(context_parts)
 
     async def process(self, state: GraphState) -> dict[str, Any]:
-        logger.info(
-            "agent_started",
-            agent_type=self.agent_type.value,
-            project_id=state["project_id"],
-        )
+        agent_type = self.agent_type.value
+        project_id = state["project_id"]
+        logger.info("agent_started", agent_type=agent_type, project_id=project_id)
 
         for attempt in range(self.max_retries + 1):
+            user_prompt = self.build_user_prompt(state)
             try:
-                user_prompt = self.build_user_prompt(state)
+                logger.debug(
+                    "agent_prompt",
+                    agent_type=agent_type,
+                    project_id=project_id,
+                    attempt=attempt + 1,
+                    system_prompt_length=len(self.system_prompt),
+                    user_prompt_length=len(user_prompt),
+                    user_prompt_preview=user_prompt[:500],
+                )
+
                 parsed, token_usage = await self.llm.generate(
                     system_prompt=self.system_prompt,
                     user_prompt=user_prompt,
                     response_model=self.output_model,
+                    max_tokens=self.max_tokens,
                 )
 
+                self._last_errors = None
                 validated = self._validate_output(parsed)
                 updates = self._build_state_updates(state, validated, token_usage)
 
                 logger.info(
                     "agent_completed",
-                    agent_type=self.agent_type.value,
-                    project_id=state["project_id"],
+                    agent_type=agent_type,
+                    project_id=project_id,
                     attempt=attempt + 1,
                     token_usage=token_usage,
                 )
@@ -87,37 +139,57 @@ class BaseAgent(ABC):
                 return updates
 
             except (ValidationError, ValueError) as e:
+                self._last_errors = [str(e)]
                 logger.warning(
                     "agent_validation_error",
-                    agent_type=self.agent_type.value,
+                    agent_type=agent_type,
                     attempt=attempt + 1,
                     error=str(e),
-                    project_id=state["project_id"],
+                    project_id=project_id,
                 )
-                if attempt < self.max_retries:
-                    continue
-                raise AgentException(
-                    agent_type=self.agent_type.value,
-                    message=f"Validation failed after {self.max_retries + 1} attempts: {e}",
-                ) from e
+                if attempt >= self.max_retries:
+                    raw = getattr(e, "details", {}).get("raw_content", None) if hasattr(e, "details") else None
+                    _save_failed_output(
+                        project_id=project_id,
+                        agent_type=agent_type,
+                        attempt=attempt + 1,
+                        system_prompt=self.system_prompt,
+                        user_prompt=user_prompt,
+                        raw_response=raw if raw else str(e),
+                        error=str(e),
+                    )
+                    raise AgentException(
+                        agent_type=agent_type,
+                        message=f"Validation failed after {self.max_retries + 1} attempts: {e}",
+                    ) from e
 
             except Exception as e:
+                self._last_errors = [str(e)]
                 logger.error(
                     "agent_execution_error",
-                    agent_type=self.agent_type.value,
+                    agent_type=agent_type,
                     attempt=attempt + 1,
                     error=str(e),
-                    project_id=state["project_id"],
+                    project_id=project_id,
                 )
-                if attempt < self.max_retries:
-                    continue
-                raise AgentException(
-                    agent_type=self.agent_type.value,
-                    message=f"Execution failed after {self.max_retries + 1} attempts: {e}",
-                ) from e
+                if attempt >= self.max_retries:
+                    raw = getattr(e, "details", {}).get("raw_content", None) if hasattr(e, "details") else None
+                    _save_failed_output(
+                        project_id=project_id,
+                        agent_type=agent_type,
+                        attempt=attempt + 1,
+                        system_prompt=self.system_prompt,
+                        user_prompt=user_prompt,
+                        raw_response=raw if raw else str(e),
+                        error=str(e),
+                    )
+                    raise AgentException(
+                        agent_type=agent_type,
+                        message=f"Execution failed after {self.max_retries + 1} attempts: {e}",
+                    ) from e
 
         raise AgentException(
-            agent_type=self.agent_type.value,
+            agent_type=agent_type,
             message=f"Process exited loop without returning after {self.max_retries + 1} attempts",
         )
 

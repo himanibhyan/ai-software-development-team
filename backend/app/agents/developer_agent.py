@@ -15,6 +15,9 @@ logger = get_logger(__name__)
 REQUIRED_PROJECT_FILES = {"README.md"}
 
 
+_EMPTY_OK = frozenset({"__init__.py"})
+
+
 class DeveloperAgent(BaseAgent):
     """Generates complete source code from requirements and architecture."""
 
@@ -29,6 +32,10 @@ class DeveloperAgent(BaseAgent):
     @property
     def output_model(self) -> type[ProjectTree]:
         return ProjectTree
+
+    @property
+    def max_tokens(self) -> int | None:
+        return 24000
 
     def build_user_prompt(self, state: GraphState) -> str:
         base = super().build_user_prompt(state)
@@ -46,6 +53,15 @@ class DeveloperAgent(BaseAgent):
                 f"Please fix all issues mentioned above.\n"
             )
 
+        error_feedback = ""
+        if self._last_errors:
+            error_feedback = (
+                "## Previous Output Validation Errors\n"
+                "The previous attempt failed validation. Fix ALL of the following:\n"
+                + "\n".join(f"  - {e}" for e in self._last_errors)
+                + "\n\n"
+            )
+
         return (
             f"{base}\n\n"
             f"## Requirements Summary\n"
@@ -57,6 +73,7 @@ class DeveloperAgent(BaseAgent):
             f"Components: {[c.get('name') for c in arch.get('components', [])]}\n"
             f"Tech Stack: {arch.get('tech_stack', {})}\n\n"
             f"{review_feedback}"
+            f"{error_feedback}"
             f"## Instructions\n"
             f"Generate a complete, working implementation. "
             f"Include all source files needed for a functional project. "
@@ -94,7 +111,9 @@ class DeveloperAgent(BaseAgent):
                 errors.append(f"Duplicate file path: '{fp}'")
             seen_paths.add(fp)
             if not f.content.strip():
-                errors.append(f"File '{fp}' has empty content")
+                fname = fp.rsplit("/", 1)[-1]
+                if fname not in _EMPTY_OK:
+                    errors.append(f"File '{fp}' has empty content")
             if not f.language.strip():
                 errors.append(f"File '{fp}' has no language specified")
 

@@ -56,6 +56,49 @@ export interface ProjectStatusResponse {
   completed_at?: string;
 }
 
+export interface MetricsResponse {
+  total_projects: number;
+  running_projects: number;
+  completed_projects: number;
+  failed_projects: number;
+  pending_projects: number;
+  total_artifacts: number;
+  average_generation_time_seconds: number;
+}
+
+export interface AgentExecution {
+  agent_type: string;
+  status: string;
+  started_at: string | null;
+  completed_at: string | null;
+  duration_ms: number;
+  artifact_generated: boolean;
+  error_count: number;
+}
+
+export interface ProjectExecutionsResponse {
+  project_id: string;
+  project_status: string;
+  executions: AgentExecution[];
+}
+
+export interface ExecutionLogEntry {
+  timestamp: string;
+  agent: string;
+  status: string;
+  revision: number;
+  completed_steps: string[];
+  pending_steps: string[];
+  error_count: number;
+  warning_count: number;
+}
+
+export interface ExecutionLogsResponse {
+  project_id: string;
+  total: number;
+  entries: ExecutionLogEntry[];
+}
+
 export type ProjectStatus =
   | 'pending'
   | 'running'
@@ -108,4 +151,13 @@ export const AGENT_TO_FIELD: Record<AgentType, keyof ProjectDetailResponse> = {
   code_review: 'review_report',
   documentation: 'documentation',
   orchestrator: 'id',
+};
+
+export const AGENT_WORKFLOW_LABELS: Record<string, string> = {
+  requirements: 'Requirements Analyst',
+  architect: 'Architect',
+  developer: 'Developer',
+  code_review: 'Code Reviewer',
+  tester: 'Tester',
+  documentation: 'Documentation Generator',
 };

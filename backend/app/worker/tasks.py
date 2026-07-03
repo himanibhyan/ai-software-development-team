@@ -18,6 +18,16 @@ from app.worker.celery_app import celery_app
 
 logger = get_logger(__name__)
 
+# Map GraphState artifact keys → (agent_type, artifact_type) for the project_artifacts table.
+_ARTIFACT_MAP: dict[str, tuple[str, str]] = {
+    "requirements": ("requirements", "requirements"),
+    "architecture": ("architect", "architecture"),
+    "source_code": ("developer", "source_code"),
+    "test_suite": ("tester", "test_suite"),
+    "documentation": ("documentation", "documentation"),
+    "review_report": ("code_review", "code_review"),
+}
+
 # Sync engine for Celery worker DB updates — avoids event-loop conflicts
 # that arise when using the async engine (from session.py) across
 # asyncio.run() boundaries in ForkPoolWorker processes.
@@ -26,6 +36,52 @@ _sync_engine = create_engine(_SYNC_DB_URL, pool_pre_ping=True)
 
 # Sync Redis client for event publishing in the Celery worker.
 _sync_redis = sync_redis.from_url(settings.REDIS_URL, decode_responses=True, socket_connect_timeout=5)  # type: ignore[no-untyped-call]
+
+
+def _sync_save_artifacts(project_id: str, state: dict, revision: int = 1) -> list[str]:
+    """Persist pipeline artifacts to the ``project_artifacts`` table.
+
+    Iterates over the 6 known artifact fields in the final pipeline state
+    and inserts a row for each non-None artifact.  Returns the list of
+    artifact keys that were successfully saved.
+    """
+    saved: list[str] = []
+    try:
+        with _sync_engine.begin() as conn:
+            for state_key, (agent_type, artifact_type) in _ARTIFACT_MAP.items():
+                content = state.get(state_key)
+                if content is None:
+                    continue
+                conn.execute(
+                    text(
+                        """INSERT INTO project_artifacts
+                               (id, project_id, agent_type, artifact_type, content, revision, created_at, updated_at)
+                           VALUES (gen_random_uuid(), :project_id, :agent_type, :artifact_type,
+                                   :content, :revision, NOW(), NOW())"""
+                    ),
+                    {
+                        "project_id": project_id,
+                        "agent_type": agent_type,
+                        "artifact_type": artifact_type,
+                        "content": json.dumps(content),
+                        "revision": revision,
+                    },
+                )
+                saved.append(state_key)
+        if saved:
+            logger.info(
+                "artifacts_persisted",
+                project_id=project_id,
+                count=len(saved),
+                artifacts=saved,
+            )
+    except Exception as e:
+        logger.error(
+            "artifacts_persist_failed",
+            project_id=project_id,
+            error=str(e),
+        )
+    return saved
 
 
 def _sync_update_project_status(
@@ -165,9 +221,29 @@ def run_generation_pipeline(
         status = final_state.get("status", "failed")
         summary = state_summary(final_state)  # type: ignore[arg-type]
 
-        _sync_publish_event(project_id, "pipeline_completed", {"status": status, "summary": summary})
+        # ── Persist all artifacts to the database ────────────────
+        revision = final_state.get("revision", 1)
+        saved_artifacts = _sync_save_artifacts(project_id, final_state, revision=revision)
 
-        _sync_update_project_status(project_id, status)
+        # ── Validate all 6 artifacts exist before marking completed ──
+        all_artifact_keys = {
+            "requirements", "architecture", "source_code",
+            "test_suite", "documentation", "review_report",
+        }
+        missing = all_artifact_keys - set(saved_artifacts)
+        if status == "completed" and missing:
+            logger.warning(
+                "artifacts_missing_on_completion",
+                project_id=project_id,
+                missing=list(missing),
+            )
+            status = "failed"
+            error_msg = f"Pipeline completed but artifacts missing: {', '.join(sorted(missing))}"
+            _sync_update_project_status(project_id, status, error_message=error_msg)
+        else:
+            _sync_update_project_status(project_id, status)
+
+        _sync_publish_event(project_id, "pipeline_completed", {"status": status, "summary": summary})
 
         logger.info("pipeline_task_completed", project_id=project_id, summary=summary)
 

@@ -79,6 +79,17 @@ class LLMService:
         if response_model is not None:
             kwargs["response_format"] = {"type": "json_object"}
 
+        logger.debug(
+            "llm_request",
+            model=settings.OPENAI_MODEL,
+            response_model=response_model.__name__ if response_model else "raw",
+            max_tokens=kwargs.get("max_tokens"),
+            temperature=kwargs.get("temperature"),
+            system_prompt_length=len(messages[0]["content"]),
+            user_prompt_length=len(messages[1]["content"]),
+            user_prompt_preview=messages[1]["content"][:500],
+        )
+
         try:
             response = await self._call_with_retry(**kwargs)
         except Exception as e:
@@ -92,13 +103,45 @@ class LLMService:
 
         content = response.choices[0].message.content or ""
 
+        logger.debug(
+            "llm_raw_response",
+            model=settings.OPENAI_MODEL,
+            response_model=response_model.__name__ if response_model else "raw",
+            content_length=len(content),
+            content_preview=content[:2000],
+            token_usage=token_usage,
+        )
+
         if response_model is not None:
+            truncated = self._detect_truncated_json(content)
+            if truncated:
+                logger.error(
+                    "llm_response_truncated",
+                    model=response_model.__name__,
+                    hint=truncated,
+                    content_sample=content[-500:],
+                    token_usage=token_usage,
+                )
+                raise LLMException(
+                    f"LLM response appears truncated: {truncated}. "
+                    f"Completion tokens used: {token_usage.get('completion_tokens', '?')} "
+                    f"(max_tokens={kwargs.get('max_tokens', 'default')}). "
+                    f"Consider increasing max_tokens or reducing output size.",
+                    details={"raw_content": content},
+                )
+
             try:
                 parsed = response_model.model_validate_json(content)  # type: ignore[attr-defined]
             except Exception as e:
+                logger.error(
+                    "llm_json_parse_failed",
+                    model=response_model.__name__,
+                    error=str(e),
+                    content_sample=content[:2000],
+                )
                 raise LLMException(
                     f"Failed to parse LLM response into {response_model.__name__}: {e}",
-                    details={"raw_content": content[:500]},
+                    details={"raw_content": content},
                 ) from e
         else:
             parsed = content
@@ -119,6 +162,21 @@ class LLMService:
     async def _call_with_retry(self, **kwargs: Any) -> Any:
         """Make the actual OpenAI API call with retry logic."""
         return await self._client.chat.completions.create(**kwargs)  # type: ignore[union-attr]
+
+    @staticmethod
+    def _detect_truncated_json(content: str) -> str | None:
+        """Check if a JSON response appears to be truncated.
+
+        Returns a description string if truncation is detected, or None
+        if the content looks complete.  This is a best-effort heuristic,
+        not a full JSON validator.
+        """
+        stripped = content.rstrip()
+        if not stripped:
+            return "empty response"
+        if not stripped.endswith("}"):
+            return f"response ends with '{stripped[-50:]}' instead of '}}'"
+        return None
 
     async def generate_embedding(self, text: str) -> list[float]:
         """Generate an embedding vector for the given text."""

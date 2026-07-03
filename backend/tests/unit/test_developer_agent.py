@@ -83,8 +83,8 @@ class TestDeveloperAgentProperties:
     def test_system_prompt(self, agent: DeveloperAgent):
         assert "Senior Software Engineer" in agent.system_prompt
         assert "Output ONLY valid JSON" in agent.system_prompt
-        assert "Good example" in agent.system_prompt
-        assert "Bad example" in agent.system_prompt
+        assert "Example of properly escaped content" in agent.system_prompt
+        assert "JSON ESCAPING RULES" in agent.system_prompt
 
     def test_output_model(self, agent: DeveloperAgent):
         assert agent.output_model == ProjectTree

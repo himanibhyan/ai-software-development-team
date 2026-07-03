@@ -126,6 +126,7 @@ async def list_projects(
             status=p.status.value if hasattr(p.status, "value") else p.status,
             created_at=p.created_at,
             updated_at=p.updated_at,
+            artifact_count=len(p.artifacts),
         )
         for p in projects
     ]
