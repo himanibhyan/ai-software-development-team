@@ -13,6 +13,9 @@ logger = get_logger(__name__)
 
 MIN_README_LENGTH = 100
 MIN_SETUP_LENGTH = 50
+MIN_API_DOCS_LENGTH = 50
+MIN_ARCHITECTURE_LENGTH = 50
+MIN_CONTRIBUTING_LENGTH = 30
 
 
 class DocumentationAgent(BaseAgent):
@@ -80,6 +83,26 @@ class DocumentationAgent(BaseAgent):
             errors.append("Setup guide is empty")
         elif len(output.setup_guide) < MIN_SETUP_LENGTH:
             errors.append(f"Setup guide too short: {len(output.setup_guide)} chars (minimum {MIN_SETUP_LENGTH})")
+
+        if output.api_docs is not None and len(output.api_docs.strip()) < MIN_API_DOCS_LENGTH:
+            errors.append(
+                f"API docs too short: {len(output.api_docs.strip())} chars (minimum {MIN_API_DOCS_LENGTH})"
+            )
+
+        if (
+            output.architecture_overview is not None
+            and len(output.architecture_overview.strip()) < MIN_ARCHITECTURE_LENGTH
+        ):
+            errors.append(
+                f"Architecture overview too short: {len(output.architecture_overview.strip())} chars "
+                f"(minimum {MIN_ARCHITECTURE_LENGTH})"
+            )
+
+        if output.contributing_guide is not None and len(output.contributing_guide.strip()) < MIN_CONTRIBUTING_LENGTH:
+            errors.append(
+                f"Contributing guide too short: {len(output.contributing_guide.strip())} chars "
+                f"(minimum {MIN_CONTRIBUTING_LENGTH})"
+            )
 
         if errors:
             error_summary = "\n".join(f"  - {e}" for e in errors)

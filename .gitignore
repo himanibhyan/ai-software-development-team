@@ -34,6 +34,10 @@ out/
 # Docker
 docker/postgres-data/
 docker/chroma-data/
+docker/nginx/ssl/
+
+# Secrets (Docker secrets directory)
+secrets/
 
 # Logs
 *.log

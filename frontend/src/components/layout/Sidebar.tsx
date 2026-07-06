@@ -2,10 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   History,
-  Sparkles,
   X,
-  FileText,
-  HelpCircle,
   Plus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -13,13 +10,9 @@ import { cn } from '@/lib/utils';
 const navLinks = [
   { to: '/', label: 'Metrics', icon: LayoutDashboard },
   { to: '/history', label: 'Projects', icon: History },
-  { to: '/pipelines', label: 'Pipelines', icon: Sparkles },
 ];
 
-const bottomLinks = [
-  { to: '/docs', label: 'Docs', icon: FileText },
-  { to: '/support', label: 'Support', icon: HelpCircle },
-];
+const bottomLinks: { to: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [];
 
 interface SidebarProps {
   isOpen: boolean;
@@ -99,19 +92,21 @@ export function Sidebar({ isOpen, onClose, onNewProject }: SidebarProps) {
           New Project
         </button>
 
-        <div className="mt-auto pt-4 border-t border-outline-variant space-y-1">
-          {bottomLinks.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              onClick={onClose}
-              className="flex items-center gap-3 px-3 py-2 text-body-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors rounded-md"
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {label}
-            </NavLink>
-          ))}
-        </div>
+        {bottomLinks.length > 0 && (
+          <div className="mt-auto pt-4 border-t border-outline-variant space-y-1">
+            {bottomLinks.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                onClick={onClose}
+                className="flex items-center gap-3 px-3 py-2 text-body-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors rounded-md"
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {label}
+              </NavLink>
+            ))}
+          </div>
+        )}
       </aside>
     </>
   );

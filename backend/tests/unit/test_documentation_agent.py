@@ -62,9 +62,9 @@ def _valid_doc(**overrides) -> Documentation:
     kwargs = dict(
         readme="# Project\n\nA CLI todo app.\n\n## Setup\npip install -r requirements.txt\n\n" + "x" * 100,
         setup_guide="## Prerequisites\nPython 3.10+\n\n## Install\npip install -r requirements.txt\n" + "x" * 50,
-        api_docs="## API\n\n### POST /tasks\nCreates a task.\n",
-        architecture_overview="## Architecture\nLayered architecture with CLI layer.\n",
-        contributing_guide="## Contributing\nFork and PR.\n",
+        api_docs="## API\n\n### POST /tasks\nCreates a task.\n\n" + "y" * 50,
+        architecture_overview="## Architecture\nLayered architecture with CLI layer.\n\n" + "z" * 50,
+        contributing_guide="## Contributing\nFork and PR.\n\n" + "w" * 30,
     )
     kwargs.update(overrides)
     return Documentation(**kwargs)
@@ -108,6 +108,26 @@ class TestValidateOutput:
         doc = _valid_doc()
         result = agent._validate_output(doc)
         assert result is doc
+
+    def test_accepts_none_optional_fields(self, agent: DocumentationAgent):
+        doc = _valid_doc(api_docs=None, architecture_overview=None, contributing_guide=None)
+        result = agent._validate_output(doc)
+        assert result is doc
+
+    def test_rejects_short_api_docs(self, agent: DocumentationAgent):
+        doc = _valid_doc(api_docs="Short")
+        with pytest.raises(ValueError, match="API docs too short"):
+            agent._validate_output(doc)
+
+    def test_rejects_short_architecture_overview(self, agent: DocumentationAgent):
+        doc = _valid_doc(architecture_overview="Short")
+        with pytest.raises(ValueError, match="Architecture overview too short"):
+            agent._validate_output(doc)
+
+    def test_rejects_short_contributing_guide(self, agent: DocumentationAgent):
+        doc = _valid_doc(contributing_guide="Short")
+        with pytest.raises(ValueError, match="Contributing guide too short"):
+            agent._validate_output(doc)
 
 
 class TestSanitizeOutput:

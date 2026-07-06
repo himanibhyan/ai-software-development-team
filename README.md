@@ -4,6 +4,49 @@ A multi-agent AI system that simulates a complete software development team. Giv
 
 ## Architecture
 
+```mermaid
+graph TB
+    subgraph Frontend["Frontend (React + Vite)"]
+        UI[Dashboard UI]
+        WS[WebSocket Client]
+    end
+
+    subgraph Backend["Backend (FastAPI)"]
+        API[API Layer]
+        RL[Rate Limiter]
+        MG[Middleware]
+    end
+
+    subgraph Pipeline["AI Pipeline (LangGraph)"]
+        RA[Requirements Agent]
+        AA[Architect Agent]
+        DA[Developer Agent]
+        TA[Tester Agent]
+        CRA[Code Review Agent]
+        DOA[Documentation Agent]
+        RA --> AA --> DA --> CRA --> TA --> DOA
+    end
+
+    subgraph Queue["Task Queue (Celery + Redis)"]
+        W[Worker]
+    end
+
+    subgraph Storage["Storage"]
+        PG[(PostgreSQL)]
+        CH[(ChromaDB)]
+        FS[(File System)]
+    end
+
+    UI -->|HTTP / WS| API
+    API --> MG --> RL
+    API -->|Dispatch| Queue
+    W -->|Execute| Pipeline
+    API -->|CRUD| PG
+    Pipeline -->|Save Artifacts| PG
+    Pipeline -->|Vector Embeddings| CH
+    Pipeline -->|Generated Files| FS
+```
+
 Six specialized AI agents collaborate via a LangGraph pipeline:
 
 1. **Requirements Agent** — Produces structured PRD/SRS documents
@@ -12,6 +55,15 @@ Six specialized AI agents collaborate via a LangGraph pipeline:
 4. **Tester Agent** — Creates unit and integration test suites
 5. **Code Review Agent** — Reviews code quality and suggests improvements
 6. **Documentation Agent** — Generates README, API docs, and setup guides
+
+## Demo Walkthrough
+
+1. **Submit an idea** — Enter a software idea on the Dashboard (e.g., "A microservice-based task management system with real-time collaboration")
+2. **Pipeline execution** — The Celery worker picks up the task and runs all 6 agents sequentially via LangGraph
+3. **Live monitoring** — Watch agent progress in real-time via WebSocket updates on the Monitor page
+4. **Review results** — Once complete, the Results page shows all generated artifacts (requirements, architecture, source code, tests, review, documentation)
+5. **Download artifacts** — Download any artifact as JSON from the Results page
+6. **Export to GitHub** — Export the full generated project to a GitHub repository
 
 ## Quick Start
 
@@ -50,6 +102,39 @@ make worker-start
 
 ```bash
 make docker-up
+```
+
+## Pipeline Workflow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant API as FastAPI
+    participant Q as Celery/Redis
+    participant W as Worker
+    participant LG as LangGraph
+    participant DB as PostgreSQL
+
+    U->>API: POST /api/v1/projects (idea)
+    API->>DB: Create project (PENDING)
+    API->>Q: Dispatch pipeline task
+    Q->>W: Deliver task
+    W->>LG: Execute pipeline
+    
+    rect rgb(240, 248, 255)
+        Note over LG: 6 agents run sequentially
+        LG->>DB: Save requirements artifact
+        LG->>DB: Save architecture artifact
+        LG->>DB: Save source code artifact
+        LG->>DB: Save code review artifact
+        LG->>DB: Save test suite artifact
+        LG->>DB: Save documentation artifact
+    end
+    
+    LG->>DB: Update project status (COMPLETED)
+    API->>U: WebSocket: pipeline_completed
+    U->>API: GET /api/v1/projects/{id}
+    API-->>U: All artifacts + metadata
 ```
 
 ## Authentication
@@ -95,7 +180,7 @@ cd backend && python -m pytest tests/ -v --cov=app --cov-report=term-missing
 
 ### Test Infrastructure
 
-- **Unit tests**: 389 tests, no external dependencies
+- **Unit tests**: 397 tests, no external dependencies
 - **Integration tests**: require PostgreSQL (`ai_dev_team_test` database)
 - Test settings are isolated via `ENVIRONMENT=test` env var
 

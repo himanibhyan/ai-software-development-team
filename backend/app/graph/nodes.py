@@ -74,7 +74,7 @@ def _sync_save_agent_execution(
                     VALUES
                         (gen_random_uuid(), :project_id, :agent_type, :status,
                          :input_tokens, :output_tokens, :duration_ms,
-                         :error::jsonb, :started_at, :ended_at)
+                         CAST(:error AS jsonb), :started_at, :ended_at)
                 """),
                 {
                     "project_id": project_id,

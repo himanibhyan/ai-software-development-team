@@ -11,7 +11,19 @@ import { SourceCodeView } from '@/components/results/SourceCodeView';
 import { TestsView } from '@/components/results/TestsView';
 import { ReviewView } from '@/components/results/ReviewView';
 import { DocumentationView } from '@/components/results/DocumentationView';
-import { CheckCircle2, Clock, ArrowLeft, Loader2, FileText } from 'lucide-react';
+import { CheckCircle2, Clock, ArrowLeft, Loader2, FileText, Download } from 'lucide-react';
+
+function downloadJson(data: Record<string, unknown>, filename: string) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 
 const TABS = [
   { id: 'requirements', label: 'Requirements' },
@@ -154,22 +166,35 @@ export default function ResultsPage() {
 
             return (
               <TabsContent key={id} value={id} className="mt-4">
-                {id === 'requirements' && (
-                  <RequirementsView data={artifactData} />
-                )}
-                {id === 'architecture' && (
-                  <ArchitectureView data={artifactData} />
-                )}
-                {id === 'source_code' && (
-                  <SourceCodeView data={artifactData} />
-                )}
-                {id === 'test_suite' && <TestsView data={artifactData} />}
-                {id === 'review_report' && (
-                  <ReviewView data={artifactData} />
-                )}
-                {id === 'documentation' && (
-                  <DocumentationView data={artifactData} />
-                )}
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1">
+                    {id === 'requirements' && (
+                      <RequirementsView data={artifactData} />
+                    )}
+                    {id === 'architecture' && (
+                      <ArchitectureView data={artifactData} />
+                    )}
+                    {id === 'source_code' && (
+                      <SourceCodeView data={artifactData} />
+                    )}
+                    {id === 'test_suite' && <TestsView data={artifactData} />}
+                    {id === 'review_report' && (
+                      <ReviewView data={artifactData} />
+                    )}
+                    {id === 'documentation' && (
+                      <DocumentationView data={artifactData} />
+                    )}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 mt-1"
+                    onClick={() => downloadJson(artifactData, `${project.id}-${id}.json`)}
+                  >
+                    <Download className="h-4 w-4 mr-1.5" />
+                    Download
+                  </Button>
+                </div>
               </TabsContent>
             );
           })}

@@ -30,7 +30,7 @@ services:
     container_name: ai-dev-postgres
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ai_dev_team
     ports:
       - "5432:5432"

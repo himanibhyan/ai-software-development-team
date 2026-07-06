@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Menu, Bell, Terminal, Search } from 'lucide-react';
+import { Menu, Bell, Terminal } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { Button } from '@/components/ui/button';
 
@@ -36,14 +36,6 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="hidden md:flex items-center bg-surface-container-low/50 border border-outline-variant rounded-md px-3 py-1.5">
-              <Search className="h-4 w-4 text-outline mr-2" />
-              <input
-                className="bg-transparent border-none focus:ring-0 text-body-sm text-on-surface-variant placeholder:text-outline-variant w-48 outline-none"
-                placeholder="Search commands..."
-                type="text"
-              />
-            </div>
             <button className="text-on-surface-variant hover:text-on-surface transition-opacity">
               <Bell className="h-5 w-5" />
             </button>

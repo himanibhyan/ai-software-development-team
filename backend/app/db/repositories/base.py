@@ -35,6 +35,8 @@ class BaseRepository[ModelType: Base]:
         for attr, value in filters.items():
             if hasattr(self.model, attr):
                 query = query.where(getattr(self.model, attr) == value)
+        if hasattr(self.model, "created_at"):
+            query = query.order_by(self.model.created_at.desc())  # type: ignore[attr-defined]
         query = query.offset(skip).limit(limit)
         result = await self.session.execute(query)
         return list(result.scalars().all())
