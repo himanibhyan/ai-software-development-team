@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import traceback
 from abc import ABC, abstractmethod
 from datetime import UTC, datetime
 from pathlib import Path
@@ -23,7 +24,7 @@ FAILED_OUTPUTS_DIR = Path(settings.STORAGE_ROOT or "/app") / "storage" / "logs" 
 def _save_failed_output(
     project_id: str, agent_type: str, attempt: int,
     system_prompt: str, user_prompt: str, raw_response: str | None,
-    error: str,
+    error: str, stack_trace: str | None = None,
 ) -> None:
     """Persist a failed agent output to disk for post-mortem debugging."""
     FAILED_OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -39,6 +40,7 @@ def _save_failed_output(
                     "agent": agent_type,
                     "attempt": attempt,
                     "error": error,
+                    "stack_trace": stack_trace,
                     "system_prompt": system_prompt,
                     "user_prompt": user_prompt,
                     "raw_response": raw_response,
@@ -157,6 +159,7 @@ class BaseAgent(ABC):
                         user_prompt=user_prompt,
                         raw_response=raw if raw else str(e),
                         error=str(e),
+                        stack_trace=traceback.format_exc(),
                     )
                     raise AgentException(
                         agent_type=agent_type,
@@ -182,6 +185,7 @@ class BaseAgent(ABC):
                         user_prompt=user_prompt,
                         raw_response=raw if raw else str(e),
                         error=str(e),
+                        stack_trace=traceback.format_exc(),
                     )
                     raise AgentException(
                         agent_type=agent_type,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -8,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import verify_auth
+from app.config import settings
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.models.db.artifact import ArtifactModel
@@ -156,7 +158,7 @@ async def get_project_executions(
             if project_status == "failed" and not artifact_generated and not agent_logs:
                 exec_status = "failed"
 
-        executions.append({
+        exec_entry: dict = {
             "agent_type": agent,
             "status": exec_status,
             "started_at": started_at,
@@ -164,7 +166,11 @@ async def get_project_executions(
             "duration_ms": duration_ms,
             "artifact_generated": artifact_generated,
             "error_count": error_count,
-        })
+        }
+        if db_ex and db_ex.error:
+            exec_entry["error_message"] = (db_ex.error or {}).get("message", "")
+            exec_entry["error_type"] = (db_ex.error or {}).get("error_type", "")
+        executions.append(exec_entry)
 
     return {
         "project_id": str(project_id),
@@ -189,3 +195,60 @@ async def get_project_logs(
         "total": len(logs),
         "entries": logs[-limit:],
     }
+
+
+@router.get("/projects/{project_id}/failed-dumps", tags=["Dashboard"])
+async def get_failed_agent_dumps(
+    project_id: UUID,
+) -> list[dict]:
+    """List failed agent output dump files for a project."""
+    from pathlib import Path
+
+    failed_dir = Path(settings.STORAGE_ROOT or "/app") / "storage" / "logs" / "failed_agents"
+    if not failed_dir.is_dir():
+        return []
+
+    slug = str(project_id)[:8]
+    dumps: list[dict] = []
+    for f in sorted(failed_dir.iterdir(), reverse=True):
+        if slug in f.name and f.suffix == ".json":
+            try:
+                data = json.loads(f.read_text())
+                dumps.append({
+                    "filename": f.name,
+                    "timestamp": data.get("timestamp", ""),
+                    "agent": data.get("agent", ""),
+                    "attempt": data.get("attempt", 0),
+                    "error": data.get("error", ""),
+                    "has_stack_trace": bool(data.get("stack_trace")),
+                    "has_system_prompt": bool(data.get("system_prompt")),
+                    "has_user_prompt": bool(data.get("user_prompt")),
+                    "has_raw_response": bool(data.get("raw_response")),
+                })
+            except Exception:
+                continue
+    return dumps
+
+
+@router.get("/projects/{project_id}/failed-dumps/{filename}", tags=["Dashboard"])
+async def get_failed_agent_dump_detail(
+    _project_id: UUID,
+    filename: str,
+) -> dict:
+    """Return the full content of a failed agent dump file."""
+    from pathlib import Path
+
+    failed_dir = Path(settings.STORAGE_ROOT or "/app") / "storage" / "logs" / "failed_agents"
+    file_path = failed_dir / filename
+    if not file_path.is_file() or not file_path.name.endswith(".json"):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Dump file {filename} not found",
+        )
+    try:
+        return json.loads(file_path.read_text())
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to read dump file: {e}",
+        ) from e

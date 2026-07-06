@@ -83,7 +83,14 @@ def _sync_save_agent_execution(
                     "input_tokens": input_tokens,
                     "output_tokens": output_tokens,
                     "duration_ms": duration_ms,
-                    "error": json.dumps({"message": error}) if error else None,
+                    "error": json.dumps({
+                        "message": error or "",
+                        "error_type": (
+                            "validation_error"
+                            if error and "validation" in error.lower()
+                            else "execution_error"
+                        ),
+                    }) if error else None,
                     "started_at": started_at,
                     "ended_at": ended_at,
                 },

@@ -11,7 +11,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Sparkles, Loader2, CheckCircle2, Eye, History, Clock, XCircle, AlertCircle, FileText, Activity, BarChart3, ListChecks, Terminal } from 'lucide-react';
+import { Sparkles, Loader2, CheckCircle2, Eye, History, Clock, XCircle, AlertCircle, FileText, Activity, BarChart3, ListChecks, Terminal, X } from 'lucide-react';
+import api from '@/lib/api';
 import { AGENT_TO_FIELD, AGENT_WORKFLOW_LABELS } from '@/lib/types';
 import type { AgentExecution, ExecutionLogEntry } from '@/lib/types';
 
@@ -111,6 +112,28 @@ export default function DashboardPage() {
     }
 
     mutation.mutate({ idea: idea.trim(), constraints });
+  };
+
+  const [dumpDetail, setDumpDetail] = useState<any | null>(null);
+  const [dumpLoading, setDumpLoading] = useState(false);
+
+  const handleViewErrorDetails = async (agentType: string) => {
+    if (!latestProject?.id) return;
+    setDumpLoading(true);
+    try {
+      const { data: dumps } = await api.get(`/projects/${latestProject.id}/failed-dumps`);
+      const agentDump = dumps.find((d: any) => d.agent === agentType);
+      if (!agentDump) {
+        setDumpLoading(false);
+        return;
+      }
+      const { data: detail } = await api.get(`/projects/${latestProject.id}/failed-dumps/${agentDump.filename}`);
+      setDumpDetail(detail);
+    } catch {
+      // silently fail
+    } finally {
+      setDumpLoading(false);
+    }
   };
 
   const detailActive = detail?.status === 'running' || detail?.status === 'pending' || detail?.status === 'refining';
@@ -296,10 +319,23 @@ export default function DashboardPage() {
                       </p>
                     )}
                     {execStatus === 'failed' && (
-                      <p className="flex items-center gap-1 text-error">
-                        <AlertCircle className="h-3 w-3 shrink-0" />
-                        {errorCount > 0 ? `${errorCount} error(s)` : 'Failed'}
-                      </p>
+                      <div className="space-y-0.5">
+                        <p className="flex items-center gap-1 text-error">
+                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          {errorCount > 0 ? `${errorCount} error(s)` : 'Failed'}
+                        </p>
+                        {exec?.error_message && (
+                          <p className="text-[9px] text-error/80 leading-tight line-clamp-2" title={exec.error_message}>
+                            {exec.error_message}
+                          </p>
+                        )}
+                        <button
+                          onClick={() => handleViewErrorDetails(agent)}
+                          className="text-[9px] text-primary hover:text-primary/80 underline mt-0.5"
+                        >
+                          View Error Details
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -371,8 +407,15 @@ export default function DashboardPage() {
                           <CheckCircle2 className="h-3 w-3" /> Generated
                         </span>
                       ) : ex.status === 'failed' ? (
-                        <span className="text-error flex items-center justify-center gap-1">
-                          <AlertCircle className="h-3 w-3" /> {ex.error_count > 0 ? `${ex.error_count} error(s)` : 'Failed'}
+                        <span className="text-error flex flex-col items-center gap-0.5">
+                          <span className="flex items-center justify-center gap-1">
+                            <AlertCircle className="h-3 w-3" /> {ex.error_count > 0 ? `${ex.error_count} error(s)` : 'Failed'}
+                          </span>
+                          {ex.error_message && (
+                            <span className="text-[9px] leading-tight line-clamp-2 max-w-[160px]" title={ex.error_message}>
+                              {ex.error_message}
+                            </span>
+                          )}
                         </span>
                       ) : (
                         <span className="text-outline-variant">—</span>
@@ -434,7 +477,14 @@ export default function DashboardPage() {
                       </span>
                     )}
                     {entry.error_count > 0 && (
-                      <span className="text-error"> [{entry.error_count} error(s)]</span>
+                      <span className="text-error">
+                        {' '}[{entry.error_count} error(s)]
+                        {entry.error && (
+                          <span className="block mt-0.5 text-[9px] leading-tight">
+                            {entry.error}
+                          </span>
+                        )}
+                      </span>
                     )}
                   </div>
                 ))}
@@ -528,6 +578,96 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Failed Agent Dump Detail Overlay */}
+      {dumpDetail && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onClick={() => setDumpDetail(null)}
+        >
+          <div
+            className="bg-[#1a1a2e] max-w-3xl w-full max-h-[85vh] rounded-xl overflow-hidden shadow-2xl border border-outline-variant"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-outline-variant bg-surface-container-low/50">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-5 w-5 text-error" />
+                <h3 className="text-headline-sm text-on-surface">
+                  {AGENT_WORKFLOW_LABELS[dumpDetail.agent] || dumpDetail.agent} — Failed
+                </h3>
+                <span className="text-code-label text-outline-variant font-mono">
+                  attempt {dumpDetail.attempt}
+                </span>
+              </div>
+              <button
+                onClick={() => setDumpDetail(null)}
+                className="text-on-surface-variant hover:text-on-surface p-1 rounded-lg hover:bg-surface-container-high transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto max-h-[calc(85vh-64px)] space-y-4 font-mono text-code-label">
+              {/* Error Section */}
+              <section>
+                <h4 className="text-[11px] uppercase tracking-wider text-error font-semibold mb-2">Error</h4>
+                <pre className="bg-[#0a0a0a] p-3 rounded-lg text-[11px] leading-relaxed text-error whitespace-pre-wrap break-words max-h-[120px] overflow-y-auto">
+                  {dumpDetail.error}
+                </pre>
+              </section>
+
+              {/* Stack Trace */}
+              {dumpDetail.stack_trace && (
+                <section>
+                  <h4 className="text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold mb-2">Stack Trace</h4>
+                  <pre className="bg-[#0a0a0a] p-3 rounded-lg text-[11px] leading-relaxed text-on-surface-variant whitespace-pre-wrap break-words max-h-[200px] overflow-y-auto">
+                    {dumpDetail.stack_trace}
+                  </pre>
+                </section>
+              )}
+
+              {/* Raw LLM Response */}
+              {dumpDetail.raw_response && (
+                <section>
+                  <h4 className="text-[11px] uppercase tracking-wider text-primary font-semibold mb-2">Raw LLM Response</h4>
+                  <pre className="bg-[#0a0a0a] p-3 rounded-lg text-[11px] leading-relaxed text-on-surface whitespace-pre-wrap break-words max-h-[250px] overflow-y-auto">
+                    {dumpDetail.raw_response}
+                  </pre>
+                </section>
+              )}
+
+              {/* System Prompt */}
+              {dumpDetail.system_prompt && (
+                <section>
+                  <h4 className="text-[11px] uppercase tracking-wider text-secondary font-semibold mb-2">System Prompt</h4>
+                  <pre className="bg-[#0a0a0a] p-3 rounded-lg text-[11px] leading-relaxed text-on-surface whitespace-pre-wrap break-words max-h-[250px] overflow-y-auto">
+                    {dumpDetail.system_prompt}
+                  </pre>
+                </section>
+              )}
+
+              {/* User Prompt */}
+              {dumpDetail.user_prompt && (
+                <section>
+                  <h4 className="text-[11px] uppercase tracking-wider text-secondary font-semibold mb-2">User Prompt</h4>
+                  <pre className="bg-[#0a0a0a] p-3 rounded-lg text-[11px] leading-relaxed text-on-surface whitespace-pre-wrap break-words max-h-[250px] overflow-y-auto">
+                    {dumpDetail.user_prompt}
+                  </pre>
+                </section>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Loading overlay */}
+      {dumpLoading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-surface-container p-6 rounded-xl flex items-center gap-3 shadow-2xl">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <span className="text-on-surface-variant text-body-sm">Loading error details...</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

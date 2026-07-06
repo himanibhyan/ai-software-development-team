@@ -74,6 +74,8 @@ export interface AgentExecution {
   duration_ms: number;
   artifact_generated: boolean;
   error_count: number;
+  error_message?: string;
+  error_type?: string;
 }
 
 export interface ProjectExecutionsResponse {
@@ -91,6 +93,11 @@ export interface ExecutionLogEntry {
   pending_steps: string[];
   error_count: number;
   warning_count: number;
+  error?: string;
+  input_tokens?: number;
+  output_tokens?: number;
+  duration_ms?: number;
+  started_at?: string;
 }
 
 export interface ExecutionLogsResponse {
