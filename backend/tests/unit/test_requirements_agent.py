@@ -366,7 +366,7 @@ class TestRequirementsAgent:
         with pytest.raises(ValueError, match="Too few functional requirements"):
             agent._validate_output(doc)
 
-    def test_validate_output_rejects_vague_terms(self):
+    def test_validate_output_warns_on_vague_terms(self):
         agent = RequirementsAgent(llm_service=None)
         frs = [
             FunctionalRequirement(
@@ -402,8 +402,115 @@ class TestRequirementsAgent:
             constraints=["C1"],
             assumptions=["A1"],
         )
-        with pytest.raises(ValueError, match="vague term|user-friendly"):
-            agent._validate_output(doc)
+        result = agent._validate_output(doc)
+        assert result is doc
+        assert agent._last_warnings is not None
+        assert any("Vague term" in w for w in agent._last_warnings)
+
+    def test_validate_output_accepts_as_an_user_stories(self):
+        agent = RequirementsAgent(llm_service=None)
+        frs = [
+            FunctionalRequirement(
+                id=f"FR-{i:02d}",
+                description=f"Functional requirement number {i} that is long enough to be valid.",
+                priority="P0" if i < 4 else "P1",
+            )
+            for i in range(1, 11)
+        ]
+        nfrs = [
+            NonFunctionalRequirement(
+                id=f"NFR-{i:02d}",
+                description=f"NFR {i} with enough description text to be valid here.",
+                category=c,
+            )
+            for i, c in enumerate(["performance", "security", "usability", "reliability", "scalability"], 1)
+        ]
+        uss = [
+            UserStory(
+                id="US-01",
+                description="As an admin, I want to view usage analytics so that I can understand user behavior.",
+                priority="P0",
+            ),
+            UserStory(
+                id="US-02",
+                description="As an engineer, I want to view logs so that I can debug issues.",
+                priority="P1",
+            ),
+            UserStory(
+                id="US-03",
+                description="As a user, I want to reset my password so that I can regain access.",
+                priority="P0",
+            ),
+        ]
+        doc = RequirementsDoc(
+            title="Test",
+            purpose="A test purpose that is long enough to pass validation checks.",
+            scope="The scope is also long enough to pass all validation checks.",
+            functional_requirements=frs,
+            non_functional_requirements=nfrs,
+            user_stories=uss,
+            constraints=["C1"],
+            assumptions=["A1"],
+        )
+        result = agent._validate_output(doc)
+        assert result is doc
+
+    def test_validate_output_accepts_measurable_nfr_with_vague_term(self):
+        agent = RequirementsAgent(llm_service=None)
+        frs = [
+            FunctionalRequirement(
+                id=f"FR-{i:02d}",
+                description=f"Functional requirement number {i} that is long enough to be valid.",
+                priority="P0" if i < 4 else "P1",
+            )
+            for i in range(1, 11)
+        ]
+        nfrs = [
+            NonFunctionalRequirement(
+                id="NFR-01",
+                description="API responses must be fast, completing within 500ms at the 95th percentile.",
+                category="performance",
+            ),
+            NonFunctionalRequirement(
+                id="NFR-02",
+                description="All passwords shall be hashed using bcrypt with cost factor 12.",
+                category="security",
+            ),
+            NonFunctionalRequirement(
+                id="NFR-03",
+                description="The UI should feel responsive with page loads under 2 seconds.",
+                category="usability",
+            ),
+            NonFunctionalRequirement(
+                id="NFR-04",
+                description="The system shall maintain 99.9% uptime measured monthly.",
+                category="availability",
+            ),
+        ]
+        uss = [
+            UserStory(
+                id=f"US-{i:02d}",
+                description=f"As a user, I want feature {i} so that I can accomplish my goals.",
+                priority="P0",
+            )
+            for i in range(1, 4)
+        ]
+        doc = RequirementsDoc(
+            title="Test",
+            purpose="A test purpose that is long enough to pass validation checks.",
+            scope="The scope is also long enough to pass all validation checks.",
+            functional_requirements=frs,
+            non_functional_requirements=nfrs,
+            user_stories=uss,
+            constraints=["C1"],
+            assumptions=["A1"],
+        )
+        result = agent._validate_output(doc)
+        assert result is doc
+        # NFR-01 uses "fast" but has measurable metric (500ms) → should not warn
+        if agent._last_warnings:
+            nfr_warnings = [w for w in agent._last_warnings if "NFR-01" in w]
+            assert len(nfr_warnings) == 0, f"Expected no warning for measurable NFR, got: {nfr_warnings}"
 
     def test_validate_output_rejects_missing_security_nfr(self):
         agent = RequirementsAgent(llm_service=None)
@@ -445,7 +552,7 @@ class TestRequirementsAgent:
         with pytest.raises(ValueError, match="Missing required NFR categories.*security"):
             agent._validate_output(doc)
 
-    def test_validate_output_rejects_bad_us_format(self):
+    def test_validate_output_warns_on_bad_us_format(self):
         agent = RequirementsAgent(llm_service=None)
         frs = [
             FunctionalRequirement(
@@ -477,8 +584,10 @@ class TestRequirementsAgent:
             constraints=["C1"],
             assumptions=["A1"],
         )
-        with pytest.raises(ValueError, match="does not follow format"):
-            agent._validate_output(doc)
+        result = agent._validate_output(doc)
+        assert result is doc
+        assert agent._last_warnings is not None
+        assert any("does not follow format" in w for w in agent._last_warnings)
 
     def test_sanitize_output(self):
         agent = RequirementsAgent(llm_service=None)

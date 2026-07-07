@@ -77,6 +77,7 @@ class BaseAgent(ABC):
         self.llm = llm_service
         self.max_retries: int = 2
         self._last_errors: list[str] | None = None
+        self._last_warnings: list[str] | None = None
 
     @property
     @abstractmethod
@@ -127,7 +128,13 @@ class BaseAgent(ABC):
                 )
 
                 self._last_errors = None
+                self._last_warnings = None
                 validated = self._validate_output(parsed)
+                if self._last_warnings:
+                    for w in self._last_warnings:
+                        logger.warning(
+                            "agent_validation_warning", agent_type=agent_type, warning=w, project_id=project_id
+                        )
                 updates = self._build_state_updates(state, validated, token_usage)
 
                 logger.info(
@@ -136,6 +143,7 @@ class BaseAgent(ABC):
                     project_id=project_id,
                     attempt=attempt + 1,
                     token_usage=token_usage,
+                    warning_count=len(self._last_warnings) if self._last_warnings else 0,
                 )
 
                 return updates

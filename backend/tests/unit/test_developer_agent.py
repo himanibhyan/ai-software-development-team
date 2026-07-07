@@ -103,7 +103,7 @@ class TestValidateOutput:
                 ProjectFile(path="utils.py", content="x = 1", language="python"),
             ],
         )
-        with pytest.raises(ValueError, match="main entry point"):
+        with pytest.raises(ValueError, match="No main entry point"):
             agent._validate_output(tree)
 
     def test_rejects_empty_root(self, agent: DeveloperAgent):
@@ -177,11 +177,74 @@ class TestValidateOutput:
         with pytest.raises(ValueError, match="README.md"):
             agent._validate_output(tree)
 
-    def test_accepts_valid_output(self, agent: DeveloperAgent):
+    def test_warns_on_main_file_missing_entry_guard(self, agent: DeveloperAgent):
         tree = ProjectTree(
             root="app",
             files=[
                 ProjectFile(path="main.py", content="print('hello')", language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+        assert agent._last_warnings is not None
+        assert any("def main()" in w for w in agent._last_warnings)
+
+    def test_warns_on_missing_config_files(self, agent: DeveloperAgent):
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+        assert agent._last_warnings is not None
+        config_warnings = [w for w in agent._last_warnings if "config" in w.lower() or "Consider adding" in w]
+        assert len(config_warnings) > 0
+
+    def test_warns_on_undeclared_import(self, agent: DeveloperAgent):
+        code = "import requests\n\ndef main():\n    print('hi')\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+                ProjectFile(path="requirements.txt", content="# dependencies\n", language="text"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+        assert agent._last_warnings is not None
+        assert any("imports" in w and "requests" in w for w in agent._last_warnings)
+
+    def test_detects_broken_internal_import(self, agent: DeveloperAgent):
+        main_code = (
+            "import utils\n"
+            "def main():\n"
+            "    utils.helper()\n\n"
+            "if __name__ == '__main__':\n"
+            "    main()"
+        )
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="src/utils.py", content="def helper(): pass\n", language="python"),
+                ProjectFile(path="main.py", content=main_code, language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        with pytest.raises(ValueError, match="imports 'utils'|'utils' matches"):
+            agent._validate_output(tree)
+
+    def test_accepts_valid_output(self, agent: DeveloperAgent):
+        code = "def main():\n    print('hello')\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
                 ProjectFile(path="README.md", content="# App", language="markdown"),
                 ProjectFile(path="requirements.txt", content="click", language="text"),
             ],

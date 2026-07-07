@@ -118,15 +118,20 @@ class RequirementsAgent(BaseAgent):
     def _validate_output(self, output: RequirementsDoc) -> RequirementsDoc:
         """Deep validation of the requirements document.
 
-        Checks:
-        1. Pydantic schema validation (handled by LLM service)
-        2. Minimum counts for each section
-        3. ID format consistency (FR-XX, NFR-XX, US-XX)
-        4. Priority distribution (at least some P0 items)
-        5. Description quality (no vague terms)
-        6. Covers core domain concepts
+        Hard errors (cause retry):
+        - Pydantic schema validation (handled by LLM service)
+        - ID format consistency (FR-XX, NFR-XX, US-XX)
+        - Minimum counts for each section
+        - Missing required NFR categories (performance, security)
+
+        Warnings (logged, do not cause retry):
+        - Vague terms in descriptions
+        - Priority distribution
+        - User story format (accepts "As a" and "As an")
         """
         errors: list[str] = []
+        warnings: list[str] = []
+        self._last_warnings = None
 
         # ── Count checks ─────────────────────────────────────────
         fr_count = len(output.functional_requirements)
@@ -157,14 +162,17 @@ class RequirementsAgent(BaseAgent):
             if not re.match(r"^US-\d{2,}$", us.id):
                 errors.append(f"Invalid US ID format: '{us.id}' at index {i} (expected US-XX)")
 
-        # ── Priority distribution ────────────────────────────────
+        # ── Priority distribution (warning only) ────────────────
         p0_count = sum(1 for fr in output.functional_requirements if fr.priority == "P0")
         if fr_count > 0 and p0_count == 0:
-            errors.append("At least one functional requirement must be priority P0")
+            warnings.append("No P0 (critical) functional requirements defined — consider marking at least one as P0")
         if fr_count >= 5 and p0_count < fr_count * 0.3:
-            errors.append(f"Too few P0 requirements: {p0_count}/{fr_count} (minimum 30% should be P0)")
+            warnings.append(
+                f"Only {p0_count}/{fr_count} ({p0_count * 100 // fr_count}%) requirements are P0 — "
+                f"consider marking at least 30% as critical priority"
+            )
 
-        # ── Description quality ──────────────────────────────────
+        # ── Description quality (warnings only) ──────────────────
         vague_terms = [
             "user-friendly",
             "easy to use",
@@ -177,39 +185,58 @@ class RequirementsAgent(BaseAgent):
             "simple",
             "should work",
         ]
-        for i, fr in enumerate(output.functional_requirements):
+        measurable_pattern = re.compile(
+            r"\d+\s*(ms|s|sec|seconds?|milliseconds?|percent|%|uptime|concurrent|requests?|users?|gb|mb|kb)"
+        )
+
+        for fr in output.functional_requirements:
             desc_lower = fr.description.lower()
             for term in vague_terms:
                 if term in desc_lower:
-                    errors.append(f"Vague term '{term}' in FR-{i + 1:02d}: '{fr.description[:60]}...'")
+                    if not measurable_pattern.search(desc_lower):
+                        warnings.append(
+                            f"Vague term '{term}' in {fr.id}: '{fr.description[:80]}...' "
+                            f"— consider making it measurable (e.g., 'responds within 500ms')"
+                        )
                     break
 
-        for i, nfr in enumerate(output.non_functional_requirements):
+        for nfr in output.non_functional_requirements:
             desc_lower = nfr.description.lower()
             for term in vague_terms:
                 if term in desc_lower and nfr.category != "usability":
-                    errors.append(f"Vague term '{term}' in NFR-{i + 1:02d}: '{nfr.description[:60]}...'")
+                    if measurable_pattern.search(desc_lower):
+                        continue
+                    warnings.append(
+                        f"Vague term '{term}' in {nfr.id}: '{nfr.description[:80]}...' "
+                        f"— consider making it measurable"
+                    )
                     break
 
-        # ── Category coverage ────────────────────────────────────
+        # ── Category coverage (error: must have perf + security) ─
         required_categories = {"performance", "security"}
         actual_categories = {nfr.category for nfr in output.non_functional_requirements}
         missing = required_categories - actual_categories
         if missing:
             errors.append(f"Missing required NFR categories: {', '.join(sorted(missing))}")
 
-        # ── User story format ────────────────────────────────────
+        # ── User story format (warning, accepts "As a" and "As an") ──
         us_pattern = re.compile(
-            r"As a\s+.+,\s+I want\s+.+(?:,\s+)?so that\s+.+",
+            r"As (?:a|an)\s+.+,\s+I want\s+.+(?:,\s+)?so that\s+.+",
             re.IGNORECASE,
         )
         for i, us in enumerate(output.user_stories):
             if not us_pattern.match(us.description):
-                errors.append(
+                warnings.append(
                     f"User story {us.id} at index {i} does not follow format: "
                     f"'As a [role], I want [action] so that [benefit]'. "
                     f"Got: '{us.description[:80]}...'"
                 )
+
+        # ── Log and store warnings ─────────────────────────────
+        if warnings:
+            self._last_warnings = warnings
+            for w in warnings:
+                logger.info("requirements_validation_warning", warning=w)
 
         # ── Raise if errors found ───────────────────────────────
         if errors:
@@ -217,6 +244,7 @@ class RequirementsAgent(BaseAgent):
             logger.warning(
                 "requirements_validation_errors",
                 error_count=len(errors),
+                warning_count=len(warnings),
                 fr_count=fr_count,
                 nfr_count=nfr_count,
                 us_count=us_count,
