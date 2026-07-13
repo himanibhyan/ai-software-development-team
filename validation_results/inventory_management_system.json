@@ -1,0 +1,74 @@
+{
+  "project": "Inventory Management System",
+  "expected_complexity": "medium",
+  "project_id": "ccda4f5a-6ec0-4058-a7d2-3f5b7b209203",
+  "agents": {
+    "requirements": {
+      "success": true,
+      "has_artifact": true,
+      "token_usage": {
+        "agent": "requirements",
+        "prompt_tokens": 2899,
+        "completion_tokens": 3165,
+        "total_tokens": 6064
+      },
+      "error_count": 0,
+      "errors": []
+    },
+    "architecture": {
+      "success": true,
+      "has_artifact": true,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    },
+    "developer": {
+      "success": false,
+      "has_artifact": false,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    },
+    "code_review": {
+      "success": false,
+      "has_artifact": false,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    },
+    "tester": {
+      "success": false,
+      "has_artifact": false,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    },
+    "documentation": {
+      "success": false,
+      "has_artifact": false,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    }
+  },
+  "total_duration_s": 207.0,
+  "overall_status": "failed",
+  "errors": [
+    {
+      "step": "development",
+      "message": "[Errno 30] Read-only file system: '/app'",
+      "agent": "architect"
+    }
+  ],
+  "warnings_list": [],
+  "error": null,
+  "retries": {
+    "requirements": 0,
+    "architecture": 0,
+    "developer": 0,
+    "code_review": 0,
+    "tester": 0,
+    "documentation": 0
+  },
+  "computed_complexity": null
+}

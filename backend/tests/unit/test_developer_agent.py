@@ -5,7 +5,13 @@ from uuid import uuid4
 
 import pytest
 
-from app.agents.developer_agent import DeveloperAgent
+from app.agents.developer_agent import (
+    COMMON_WORDS,
+    DeveloperAgent,
+    _normalize_endpoint_path,
+    _singularize,
+    _tokenize_name,
+)
 from app.models.domain.enums import AgentType
 from app.models.domain.project import ProjectFile, ProjectTree
 from app.services.llm_service import LLMService
@@ -89,6 +95,72 @@ class TestDeveloperAgentProperties:
     def test_output_model(self, agent: DeveloperAgent):
         assert agent.output_model == ProjectTree
 
+    def test_max_tokens(self, agent: DeveloperAgent):
+        assert agent.max_tokens == 32000
+
+
+class TestComplexity:
+    def test_compute_complexity_small(self, agent: DeveloperAgent):
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content="x = 1", language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        assert agent._compute_complexity(tree) == "small"
+
+    def test_compute_complexity_medium(self, agent: DeveloperAgent):
+        content = "\n".join(f"line_{i}" for i in range(1000))
+        files = [ProjectFile(path=f"file_{i}.py", content=content, language="python") for i in range(10)]
+        files.append(ProjectFile(path="README.md", content="# App", language="markdown"))
+        tree = ProjectTree(root="app", files=files)
+        assert agent._compute_complexity(tree) == "medium"
+
+    def test_compute_complexity_large(self, agent: DeveloperAgent):
+        content = "\n".join(f"line_{i}" for i in range(2000))
+        files = [ProjectFile(path=f"file_{i}.py", content=content, language="python") for i in range(20)]
+        files.append(ProjectFile(path="README.md", content="# App", language="markdown"))
+        tree = ProjectTree(root="app", files=files)
+        assert agent._compute_complexity(tree) == "large"
+
+    def test_estimate_output_tokens(self, agent: DeveloperAgent):
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content="x = 1", language="python"),
+            ],
+        )
+        assert agent._estimate_output_tokens(tree) == 1
+
+    def test_complexity_dep_count_large(self, agent: DeveloperAgent):
+        deps_content = "django\nflask\nrequests\nclick\npydantic\nsqlalchemy\nredis\ncelery\npytest\nblack"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content="x = 1", language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+                ProjectFile(path="requirements.txt", content=deps_content, language="text"),
+            ],
+            dependency_files=["requirements.txt"],
+        )
+        assert agent._compute_complexity(tree) == "medium"
+
+    def test_complexity_stored_after_validation(self, agent: DeveloperAgent):
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+                ProjectFile(path="requirements.txt", content="click", language="text"),
+            ],
+        )
+        agent._validate_output(tree)
+        assert agent._complexity is not None
+        assert isinstance(agent._complexity, str)
+        assert agent._complexity in ("small", "medium", "large")
+
 
 class TestValidateOutput:
     def test_rejects_empty_files(self, agent: DeveloperAgent):
@@ -101,6 +173,18 @@ class TestValidateOutput:
             root="app",
             files=[
                 ProjectFile(path="utils.py", content="x = 1", language="python"),
+            ],
+        )
+        with pytest.raises(ValueError, match="No main entry point"):
+            agent._validate_output(tree)
+
+    def test_accepts_subdirectory_app_file_not_as_entry(self, agent: DeveloperAgent):
+        """Files like app/models.py should NOT count as entry points."""
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="app/models.py", content="x = 1", language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
             ],
         )
         with pytest.raises(ValueError, match="No main entry point"):
@@ -252,6 +336,156 @@ class TestValidateOutput:
         result = agent._validate_output(tree)
         assert result is tree
 
+    def test_detects_kanban_board_style_dotted_import(self, agent: DeveloperAgent):
+        main_code = (
+            "from src.models import Board\n"
+            "def main():\n"
+            "    pass\n\n"
+            "if __name__ == '__main__':\n"
+            "    main()"
+        )
+        tree = ProjectTree(
+            root="kanban",
+            files=[
+                ProjectFile(path="main.py", content=main_code, language="python"),
+                ProjectFile(path="models/board.py", content="class Board: pass\n", language="python"),
+                ProjectFile(path="README.md", content="# Kanban", language="markdown"),
+            ],
+        )
+        with pytest.raises(ValueError, match="'src' \\(full.*does not resolve"):
+            agent._validate_output(tree)
+
+    def test_rejects_manage_py_without_guard(self, agent: DeveloperAgent):
+        code = "def main():\n    pass\nmain()"
+        tree = ProjectTree(
+            root="blog",
+            files=[
+                ProjectFile(path="manage.py", content=code, language="python"),
+                ProjectFile(path="README.md", content="# Blog", language="markdown"),
+            ],
+        )
+        with pytest.raises(ValueError, match="manage.py.*missing.*guard"):
+            agent._validate_output(tree)
+
+    def test_accepts_manage_py_with_guard(self, agent: DeveloperAgent):
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="blog",
+            files=[
+                ProjectFile(path="manage.py", content=code, language="python"),
+                ProjectFile(path="README.md", content="# Blog", language="markdown"),
+                ProjectFile(path="requirements.txt", content="django", language="text"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+
+    def test_cross_agent_warns_missing_component(self, agent: DeveloperAgent):
+        state = _make_state(
+            architecture={
+                "title": "App Arch",
+                "overview": "An app",
+                "architecture_pattern": "Layered",
+                "components": [
+                    {"name": "DatabaseLayer", "description": "Handles DB", "technology": "SQLite",
+                     "responsibilities": ["CRUD"]}
+                ],
+                "data_flow": [],
+                "tech_stack": {"language": "Python"},
+                "deployment_strategy": "Single file",
+                "security_considerations": [],
+            }
+        )
+        agent.build_user_prompt(state)
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+        assert agent._last_warnings is not None
+        assert any("databaselayer" in w.lower() for w in agent._last_warnings)
+
+    def test_cross_agent_warns_missing_endpoint(self, agent: DeveloperAgent):
+        state = _make_state(
+            architecture={
+                "title": "API App",
+                "overview": "An API",
+                "architecture_pattern": "Layered",
+                "components": [
+                    {"name": "API", "description": "Handles requests", "technology": "FastAPI",
+                     "responsibilities": ["Serve"]}
+                ],
+                "data_flow": [],
+                "tech_stack": {"language": "Python"},
+                "deployment_strategy": "Docker",
+                "security_considerations": [],
+                "api_spec": {
+                    "protocol": "REST",
+                    "endpoints": [
+                        {"path": "/api/items", "method": "GET", "description": "List items"}
+                    ],
+                },
+            }
+        )
+        agent.build_user_prompt(state)
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+        assert agent._last_warnings is not None
+        assert any("/api/items" in w for w in agent._last_warnings)
+
+    def test_cross_agent_detects_language_mismatch(self, agent: DeveloperAgent):
+        state = _make_state(
+            architecture={
+                "title": "TS App",
+                "overview": "A TS app",
+                "architecture_pattern": "Layered",
+                "components": [
+                    {"name": "App", "description": "Main app", "technology": "Node",
+                     "responsibilities": ["Serve"]}
+                ],
+                "data_flow": [],
+                "tech_stack": {"language": "TypeScript"},
+                "deployment_strategy": "Docker",
+                "security_considerations": [],
+            }
+        )
+        agent.build_user_prompt(state)
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert agent._last_warnings is not None
+        assert any("language" in w and "typescript" in w for w in agent._last_warnings)
+
+    def test_handles_large_output(self, agent: DeveloperAgent):
+        content = "\n".join(f"line_{i}" for i in range(2000))
+        files = [ProjectFile(path=f"src/file_{i}.py", content=content, language="python") for i in range(20)]
+        files.append(ProjectFile(path="manage.py", content="def main():\n    pass\n\nif __name__ == '__main__':\n    main()", language="python"))
+        files.append(ProjectFile(path="README.md", content="# Blog", language="markdown"))
+        files.append(ProjectFile(path="requirements.txt", content="django\ndjangorestframework\ndjango-filter", language="text"))
+        tree = ProjectTree(root="blog", files=files, dependency_files=["requirements.txt"])
+        result = agent._validate_output(tree)
+        assert result is tree
+        assert agent._complexity in ("medium", "large")
+
 
 class TestSanitizeOutput:
     def test_strips_whitespace(self, agent: DeveloperAgent):
@@ -350,3 +584,243 @@ class TestBuildUserPrompt:
         assert "Previous Code Review Feedback" in prompt
         assert "Bad code" in prompt
         assert "No tests" in prompt
+
+
+class TestTokenizeName:
+    def test_camel_case(self):
+        assert _tokenize_name("DatabaseLayer") == {"database", "layer"}
+
+    def test_kebab_case(self):
+        assert _tokenize_name("auth-service") == {"auth", "service"}
+
+    def test_snake_case(self):
+        assert _tokenize_name("scheduler_service") == {"scheduler", "service"}
+
+    def test_file_path(self):
+        assert _tokenize_name("routers/auth.py") == {"routers", "auth", "py"}
+
+    def test_multi_word_name(self):
+        assert _tokenize_name("CLI Interface") == {"cli", "interface"}
+
+    def test_pascal_case(self):
+        assert _tokenize_name("PurchaseOrderItem") == {"purchase", "order", "item"}
+
+    def test_dotted_name(self):
+        assert _tokenize_name("purchase_order_items") == {"purchase", "order", "items"}
+
+
+class TestNormalizeEndpointPath:
+    def test_curly_braces_to_colon(self):
+        assert _normalize_endpoint_path("/api/items/{id}") == "/api/items/:id"
+
+    def test_angle_brackets_to_colon(self):
+        assert _normalize_endpoint_path("/habits/<habit_id>") == "/habits/:habit_id"
+
+    def test_strips_trailing_slash(self):
+        assert _normalize_endpoint_path("/api/items/") == "/api/items"
+
+    def test_no_params(self):
+        assert _normalize_endpoint_path("/api/items") == "/api/items"
+
+    def test_multiple_params(self):
+        assert _normalize_endpoint_path("/items/{cat_id}/{item_id}") == "/items/:cat_id/:item_id"
+
+
+class TestSingularize:
+    def test_regular_plural(self):
+        assert _singularize("completions") == "completion"
+
+    def test_ies_ending(self):
+        assert _singularize("categories") == "category"
+
+    def test_ses_ending(self):
+        assert _singularize("addresses") == "address"
+
+    def test_already_singular(self):
+        assert _singularize("status") == "status"
+
+    def test_ss_ending(self):
+        assert _singularize("class") == "class"
+
+    def test_underscored_name(self):
+        assert _singularize("purchase_order_items") == "purchase_order_item"
+
+
+class TestCrossAgentValidationFixes:
+    def test_component_token_match_auth_service(self, agent: DeveloperAgent):
+        """Auth Service component should match routers/auth.py via token 'auth'."""
+        state = _make_state(
+            architecture={
+                "title": "App",
+                "overview": "An app",
+                "architecture_pattern": "Layered",
+                "components": [
+                    {"name": "Auth Service", "description": "Auth", "technology": "FastAPI",
+                     "responsibilities": ["Auth"]}
+                ],
+                "data_flow": [],
+                "tech_stack": {"language": "Python"},
+                "deployment_strategy": "Single",
+                "security_considerations": [],
+            }
+        )
+        agent.build_user_prompt(state)
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(path="routers/auth.py", content="from fastapi import APIRouter\n", language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+        # Should NOT warn about Auth Service — token "auth" matches routers/auth.py
+        if agent._last_warnings:
+            assert not any("auth service" in w.lower() for w in agent._last_warnings)
+
+    def test_component_token_match_scheduler_service(self, agent: DeveloperAgent):
+        """Scheduler Service component should match src/services/scheduler_service.py."""
+        state = _make_state(
+            architecture={
+                "title": "App",
+                "overview": "An app",
+                "architecture_pattern": "Layered",
+                "components": [
+                    {"name": "Scheduler Service", "description": "Scheduling",
+                     "technology": "Python", "responsibilities": ["Schedule"]}
+                ],
+                "data_flow": [],
+                "tech_stack": {"language": "Python"},
+                "deployment_strategy": "Single",
+                "security_considerations": [],
+            }
+        )
+        agent.build_user_prompt(state)
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(path="src/services/scheduler_service.py", content="def schedule(): pass\n",
+                           language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+        if agent._last_warnings:
+            assert not any("scheduler service" in w.lower() for w in agent._last_warnings)
+
+    def test_endpoint_normalization_flask(self, agent: DeveloperAgent):
+        """Flask <param> routes should match architect {param} paths."""
+        state = _make_state(
+            architecture={
+                "title": "App",
+                "overview": "An app",
+                "architecture_pattern": "Layered",
+                "components": [{"name": "App", "description": "Main", "technology": "Flask",
+                                "responsibilities": ["Serve"]}],
+                "data_flow": [],
+                "tech_stack": {"language": "Python"},
+                "deployment_strategy": "Single",
+                "security_considerations": [],
+                "api_spec": {
+                    "protocol": "REST",
+                    "endpoints": [
+                        {"path": "/habits/{habit_id}/complete", "method": "POST",
+                         "description": "Complete habit"}
+                    ],
+                },
+            }
+        )
+        agent.build_user_prompt(state)
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(
+                    path="routes.py",
+                    content="@app.route('/habits/<habit_id>/complete', methods=['POST'])\ndef complete(): pass\n",
+                    language="python",
+                ),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+        if agent._last_warnings:
+            assert not any("habit_id" in w.lower() or "habits" in w.lower() for w in agent._last_warnings)
+
+    def test_table_singularization_match(self, agent: DeveloperAgent):
+        """Table 'users' should match model class 'User' via singularization."""
+        state = _make_state(
+            architecture={
+                "title": "App",
+                "overview": "An app",
+                "architecture_pattern": "Layered",
+                "components": [{"name": "App", "description": "Main", "technology": "FastAPI",
+                                "responsibilities": ["Serve"]}],
+                "data_flow": [],
+                "tech_stack": {"language": "Python"},
+                "deployment_strategy": "Single",
+                "security_considerations": [],
+                "database_design": {
+                    "tables": [
+                        {"name": "users", "description": "User accounts"}
+                    ],
+                },
+            }
+        )
+        agent.build_user_prompt(state)
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(path="models/user.py", content="class User:\n    pass\n", language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+        if agent._last_warnings:
+            assert not any("user" in w.lower() and "table" in w.lower() for w in agent._last_warnings)
+
+    def test_table_singularization_ies(self, agent: DeveloperAgent):
+        """Table 'categories' should match model class 'Category' via singularization."""
+        state = _make_state(
+            architecture={
+                "title": "App",
+                "overview": "An app",
+                "architecture_pattern": "Layered",
+                "components": [{"name": "App", "description": "Main", "technology": "FastAPI",
+                                "responsibilities": ["Serve"]}],
+                "data_flow": [],
+                "tech_stack": {"language": "Python"},
+                "deployment_strategy": "Single",
+                "security_considerations": [],
+                "database_design": {
+                    "tables": [
+                        {"name": "categories", "description": "Categories"}
+                    ],
+                },
+            }
+        )
+        agent.build_user_prompt(state)
+        code = "def main():\n    pass\n\nif __name__ == '__main__':\n    main()"
+        tree = ProjectTree(
+            root="app",
+            files=[
+                ProjectFile(path="main.py", content=code, language="python"),
+                ProjectFile(path="models/category.py",
+                           content="class Category:\n    pass\n", language="python"),
+                ProjectFile(path="README.md", content="# App", language="markdown"),
+            ],
+        )
+        result = agent._validate_output(tree)
+        assert result is tree
+        if agent._last_warnings:
+            assert not any("categorie" in w.lower() for w in agent._last_warnings)

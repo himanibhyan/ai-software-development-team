@@ -1,0 +1,74 @@
+{
+  "project": "Smart Habit Tracker",
+  "expected_complexity": "small",
+  "project_id": "ee21e07c-cc55-4277-8ccd-45032ea169b9",
+  "agents": {
+    "requirements": {
+      "success": true,
+      "has_artifact": true,
+      "token_usage": {
+        "agent": "requirements",
+        "prompt_tokens": 2887,
+        "completion_tokens": 3218,
+        "total_tokens": 6105
+      },
+      "error_count": 0,
+      "errors": []
+    },
+    "architecture": {
+      "success": true,
+      "has_artifact": true,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    },
+    "developer": {
+      "success": false,
+      "has_artifact": false,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    },
+    "code_review": {
+      "success": false,
+      "has_artifact": false,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    },
+    "tester": {
+      "success": false,
+      "has_artifact": false,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    },
+    "documentation": {
+      "success": false,
+      "has_artifact": false,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    }
+  },
+  "total_duration_s": 269.1,
+  "overall_status": "error",
+  "errors": [
+    {
+      "step": "development",
+      "message": "[Errno 30] Read-only file system: '/app'",
+      "agent": "architect"
+    }
+  ],
+  "warnings_list": [],
+  "error": "Unknown format code 's' for object of type 'int'",
+  "retries": {
+    "requirements": 0,
+    "architecture": 0,
+    "developer": 0,
+    "code_review": 0,
+    "tester": 0,
+    "documentation": 0
+  },
+  "computed_complexity": null
+}

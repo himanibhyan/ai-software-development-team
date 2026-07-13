@@ -83,6 +83,20 @@ def _extract_python_imports(content: str) -> set[str]:
     return imports
 
 
+def _extract_python_imports_detailed(content: str) -> dict[str, set[str]]:
+    """Extract top-level → {full dotted paths} for all Python imports."""
+    result: dict[str, set[str]] = {}
+    for m in re.finditer(r"^import\s+(\S+)", content, re.MULTILINE):
+        full = m.group(1)
+        result.setdefault(full.split(".")[0], set()).add(full)
+    for m in re.finditer(r"^from\s+(\S+)\s+import", content, re.MULTILINE):
+        full = m.group(1)
+        top = full.split(".")[0]
+        if top != "__future__":
+            result.setdefault(top, set()).add(full)
+    return result
+
+
 def _extract_node_imports(content: str) -> set[str]:
     """Extract top-level imported module names from JavaScript/TypeScript."""
     imports: set[str] = set()
@@ -118,6 +132,52 @@ def _file_stem(path: str) -> str:
     return name.rsplit(".", 1)[0]
 
 
+COMMON_WORDS: frozenset[str] = frozenset({
+    "service", "app", "core", "manager", "module", "handler",
+    "controller", "component",
+})
+
+
+def _tokenize_name(name: str) -> set[str]:
+    """Extract word tokens from a name, file path, or identifier."""
+    result = re.sub(r'[-_/\\.]', ' ', name)
+    result = re.sub(r'([a-z])([A-Z])', r'\1 \2', result)
+    result = re.sub(r'([A-Z])([A-Z][a-z])', r'\1 \2', result)
+    tokens: set[str] = set()
+    for token in result.lower().split():
+        token = token.strip()
+        if token and len(token) > 1:
+            tokens.add(token)
+    return tokens
+
+
+def _normalize_endpoint_path(path: str) -> str:
+    """Normalize URL parameter syntax to a common form.
+
+    Converts {id} and <id> to :id  so that paths from the architect
+    (which may use {param}) match routes in Flask (<param>)
+    or FastAPI ({param}).
+    """
+    path = re.sub(r'\{(\w+)\}', r':\1', path)
+    path = re.sub(r'<(\w+)>', r':\1', path)
+    return path.rstrip('/')
+
+
+def _singularize(word: str) -> str:
+    """Rough singularization of English nouns."""
+    if word.endswith('ies'):
+        return word[:-3] + 'y'
+    if word.endswith('ses'):
+        return word[:-2]
+    if word.endswith('ss'):
+        return word
+    if word.endswith('us'):
+        return word
+    if word.endswith('s') and len(word) > 3:
+        return word[:-1]
+    return word
+
+
 class DeveloperAgent(BaseAgent):
     """Generates complete source code from requirements and architecture."""
 
@@ -135,9 +195,178 @@ class DeveloperAgent(BaseAgent):
 
     @property
     def max_tokens(self) -> int | None:
-        return 24000
+        return 32000
+
+    def _compute_complexity(self, output: ProjectTree) -> str:
+        file_count = len(output.files)
+        total_chars = sum(len(f.content) for f in output.files)
+        estimated_tokens = total_chars // 4
+        # Factor in dependency count
+        total_dep_lines = 0
+        for f in output.files:
+            if f.path in output.dependency_files:
+                total_dep_lines += len([l for l in f.content.splitlines() if l.strip() and not l.startswith("#") and not l.startswith("-")])
+        dep_score = min(total_dep_lines // 3, 5)
+
+        # Factor in architecture pattern complexity
+        pattern_score = 0
+        arch = getattr(self, "_current_state", {}).get("architecture", {})
+        pattern = (arch.get("architecture_pattern") or "").lower()
+        complex_patterns = {"microservices", "event-driven", "cqrs", "hexagonal", "event sourcing", "serverless"}
+        if any(p in pattern for p in complex_patterns):
+            pattern_score = 3
+        elif pattern in ("layered", "mvc", "monolithic", "n-tier"):
+            pattern_score = 1
+
+        total_score = (
+            (1 if file_count >= 5 else 0)
+            + (1 if file_count >= 15 else 0)
+            + (1 if estimated_tokens >= 8000 else 0)
+            + (1 if estimated_tokens >= 24000 else 0)
+            + (1 if dep_score >= 3 else 0)
+            + pattern_score
+        )
+        if total_score <= 0:
+            return "small"
+        if total_score <= 2:
+            return "medium"
+        return "large"
+
+    @staticmethod
+    def _estimate_output_tokens(output: ProjectTree) -> int:
+        return sum(len(f.content) for f in output.files) // 4
+
+    def _cross_agent_validate(self, output: ProjectTree, errors: list[str], warnings: list[str]) -> None:
+        arch = self._current_state.get("architecture", {}) if hasattr(self, "_current_state") else {}
+        if not arch:
+            return
+
+        tech_stack = arch.get("tech_stack", {})
+        if tech_stack:
+            detected_langs: set[str] = set()
+            ext_map = {".py": "python", ".js": "javascript", ".ts": "typescript",
+                       ".tsx": "typescript", ".jsx": "javascript", ".go": "go",
+                       ".rs": "rust", ".java": "java", ".rb": "ruby", ".php": "php"}
+            for f in output.files:
+                for ext, lang in ext_map.items():
+                    if f.path.endswith(ext):
+                        detected_langs.add(lang)
+                        break
+            expected_lang = tech_stack.get("language", "").lower()
+            if expected_lang and expected_lang not in detected_langs:
+                warnings.append(
+                    f"Architecture specifies language '{expected_lang}' but no '{expected_lang}' files found. "
+                    f"Detected: {detected_langs or 'none'}"
+                )
+
+        # ── Component name matching (tokenized, word-level) ────
+        component_names = {c.get("name", "").lower() for c in arch.get("components", [])}
+        all_file_content = "\n".join(f.content for f in output.files)
+        all_file_paths_lower = {f.path.lower() for f in output.files}
+        for comp_name in component_names:
+            if not comp_name:
+                continue
+            comp_tokens = _tokenize_name(comp_name)
+            if not comp_tokens:
+                continue
+
+            found_in_files = False
+            for f_path in all_file_paths_lower:
+                path_tokens = _tokenize_name(f_path)
+                if not path_tokens:
+                    continue
+                common = comp_tokens & path_tokens
+                if not common:
+                    for ct in comp_tokens:
+                        if len(ct) <= 4:
+                            continue
+                        for pt in path_tokens:
+                            if len(pt) <= 4:
+                                continue
+                            if ct.startswith(pt) or pt.startswith(ct):
+                                common = {ct}
+                                break
+                        if common:
+                            break
+                if not common:
+                    continue
+                if len(comp_tokens) == 1:
+                    found_in_files = True
+                    break
+                non_common = common - COMMON_WORDS
+                if non_common or len(common) >= 2:
+                    found_in_files = True
+                    break
+
+            if not found_in_files:
+                found_in_code = any(t in all_file_content.lower() for t in comp_tokens)
+            else:
+                found_in_code = True
+
+            if not (found_in_files or found_in_code):
+                warnings.append(
+                    f"Architecture component '{comp_name}' not found in generated code — "
+                    f"no file or class name matches this component"
+                )
+
+        # ── API endpoint path matching (normalized syntax) ────
+        api_spec = arch.get("api_spec", {})
+        endpoints = api_spec.get("endpoints", []) if api_spec else []
+        if endpoints:
+            for ep in endpoints:
+                ep_path = ep.get("path", "").lower()
+                if not ep_path:
+                    continue
+                normalized = _normalize_endpoint_path(ep_path)
+                found_endpoint = False
+                for f in output.files:
+                    if f.language not in ("python", "javascript", "typescript", "js", "ts", "jsx", "tsx"):
+                        continue
+                    content_lower = f.content.lower()
+                    if normalized in content_lower:
+                        found_endpoint = True
+                        break
+                    if ep_path in content_lower:
+                        found_endpoint = True
+                        break
+                    normalized_content = _normalize_endpoint_path(content_lower)
+                    if normalized in normalized_content:
+                        found_endpoint = True
+                        break
+                if not found_endpoint:
+                    warnings.append(
+                        f"Architecture specifies API endpoint '{ep.get('method', 'GET')} {ep_path}' "
+                        f"but no matching route definition found in generated code"
+                    )
+
+        # ── Database table / model matching (singular/plural) ──
+        db_design = arch.get("database_design", {})
+        tables = db_design.get("tables", []) if db_design else []
+        if tables:
+            for tbl in tables:
+                tbl_name = tbl.get("name", "").lower()
+                if not tbl_name:
+                    continue
+                variants = {tbl_name, _singularize(tbl_name)}
+                found_table = False
+                for f in output.files:
+                    if f.language not in ("python",):
+                        continue
+                    content_lower = f.content.lower()
+                    for variant in variants:
+                        if variant in content_lower:
+                            found_table = True
+                            break
+                    if found_table:
+                        break
+                if not found_table:
+                    warnings.append(
+                        f"Architecture specifies database table '{tbl.get('name', '')}' "
+                        f"but no matching model class found in generated code"
+                    )
 
     def build_user_prompt(self, state: GraphState) -> str:
+        self._current_state = state
         base = super().build_user_prompt(state)
         reqs = state.get("requirements", {})
         arch = state.get("architecture", {})
@@ -203,14 +432,25 @@ class DeveloperAgent(BaseAgent):
             raise ValueError("Code generation produced zero files")
 
         # ── Entry point validation ─────────────────────────────
-        has_main_path = any("main" in f.path for f in output.files)
-        if not has_main_path:
-            errors.append("No main entry point found (no file with 'main' in path)")
+        entry_names = {"main.py", "manage.py", "index.py", "app.py", "server.py", "cli.py"}
+        root_file_names = {f.path.rsplit("/", 1)[-1] for f in output.files if "/" not in f.path}
+        has_entry_path = bool(entry_names & root_file_names)
+        if not has_entry_path:
+            errors.append(
+                f"No main entry point found (expected one of: {', '.join(sorted(entry_names))} at project root)"
+            )
 
-        main_files = [f for f in output.files if "main" in f.path]
+        entry_stems = {"main", "manage", "index", "app", "server", "cli"}
+        main_files = [
+            f for f in output.files
+            if "/" not in f.path and _file_stem(f.path) in entry_stems
+        ]
         for mf in main_files:
             if mf.language == "python":
-                has_name_main = 'if __name__ == "__main__"' in mf.content or 'if __name__ == "__main__"' in mf.content
+                has_name_main = (
+                    'if __name__ == "__main__"' in mf.content
+                    or "if __name__ == '__main__'" in mf.content
+                )
                 has_main_func = bool(re.search(r"^def main\s*\(", mf.content, re.MULTILINE))
                 if not (has_name_main or has_main_func):
                     warnings.append(
@@ -318,29 +558,70 @@ class DeveloperAgent(BaseAgent):
 
         # ── Internal import consistency ────────────────────────
         def _resolve_module_path(module: str) -> list[str]:
+            path = module.replace(".", "/")
             candidates = [
-                f"{module}.py",
-                f"{module}/__init__.py",
+                f"{path}.py",
+                f"{path}/__init__.py",
             ]
             return [c for c in candidates if c in fp_set]
 
-        for file_path, imports in all_imports.items():
-            for imp in imports:
-                if imp in STDLIB_MODULES or imp in declared_deps:
+        project_dirs: set[str] = set()
+        for p in fp_set:
+            parts = p.split("/")
+            for i in range(len(parts) - 1):
+                project_dirs.add("/".join(parts[: i + 1]))
+
+        all_imports_detailed: dict[str, dict[str, set[str]]] = {}
+        for f in output.files:
+            if f.language == "python" and f.content.strip():
+                detailed = _extract_python_imports_detailed(f.content)
+                if detailed:
+                    all_imports_detailed[f.path] = detailed
+
+        for file_path, imports_detailed in all_imports_detailed.items():
+            for top_imp, full_paths in imports_detailed.items():
+                if top_imp in STDLIB_MODULES or top_imp in declared_deps:
                     continue
-                resolved = _resolve_module_path(imp)
-                if resolved:
+
+                resolved_top = _resolve_module_path(top_imp)
+                if resolved_top:
                     continue
-                if imp in file_stems:
-                    stem_paths = [p for p in fp_set if _file_stem(p) == imp]
+
+                any_full_resolved = any(_resolve_module_path(fp) for fp in full_paths)
+                if any_full_resolved:
+                    continue
+
+                if top_imp in file_stems:
+                    stem_paths = [p for p in fp_set if _file_stem(p) == top_imp]
                     if stem_paths:
                         errors.append(
-                            f"File '{file_path}' imports '{imp}' which matches local file(s) {stem_paths} "
-                            f"but no '{imp}.py' or '{imp}/__init__.py' exists at the expected location"
+                            f"File '{file_path}' imports '{top_imp}' which matches local file(s) {stem_paths} "
+                            f"but no '{top_imp}.py' or '{top_imp}/__init__.py' exists at the expected location"
                         )
                     continue
 
-        # ── Project structure sanity ──────────────────────────
+                has_dotted_import = any("." in fp for fp in full_paths)
+                if has_dotted_import:
+                    sub_parts: set[str] = set()
+                    for fp in full_paths:
+                        for part in fp.split(".")[1:]:
+                            sub_parts.add(part)
+                    matching_subdir = any(
+                        sp in project_dirs
+                        or any(sp == p.split("/")[0] for p in fp_set)
+                        for sp in sub_parts
+                    )
+                    if matching_subdir:
+                        errors.append(
+                            f"File '{file_path}' imports '{top_imp}' (full: {sorted(full_paths)}) "
+                            f"which does not resolve to any known module — "
+                            f"import path doesn't match project structure"
+                        )
+
+        # ── Cross-agent consistency validation ─────────────────
+        self._cross_agent_validate(output, errors, warnings)
+
+        # ── Project structure validation ────────────────────────
         root_files = [f.path for f in output.files if "/" not in f.path]
         has_subdir = any(
             f.path.startswith(d) for f in output.files for d in ("src/", "app/", "lib/")
@@ -350,6 +631,40 @@ class DeveloperAgent(BaseAgent):
                 f"Project has {len(root_files)} files at root level; "
                 "consider organizing into src/, app/, or lib/ directories"
             )
+
+        # Check for Django manage.py with proper guard
+        has_manage_py = "manage.py" in fp_set
+        if has_manage_py:
+            manage_file = next((f for f in output.files if f.path == "manage.py"), None)
+            if manage_file:
+                has_guard = (
+                    'if __name__ == "__main__"' in manage_file.content
+                    or "if __name__ == '__main__'" in manage_file.content
+                )
+                if not has_guard:
+                    errors.append(
+                        "'manage.py' is missing the 'if __name__ == \"__main__\"' guard — "
+                        "Django projects require it for 'python manage.py' commands"
+                    )
+
+        # Check for config/settings module in Django-style projects
+        settings_files = [f.path for f in output.files if "settings" in f.path.lower()]
+        if has_manage_py and not settings_files:
+            warnings.append(
+                "Django-style project with manage.py but no settings module found; "
+                "consider adding a settings module (e.g., project/settings.py)"
+            )
+
+        # Log complexity score
+        self._complexity = self._compute_complexity(output)
+        estimated_tokens = self._estimate_output_tokens(output)
+        logger.info(
+            "developer_complexity",
+            complexity=self._complexity,
+            file_count=len(output.files),
+            estimated_tokens=estimated_tokens,
+            max_tokens=self.max_tokens,
+        )
 
         if warnings:
             self._last_warnings = warnings
