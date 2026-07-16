@@ -26,15 +26,15 @@ export function DocumentationView({ data }: DocumentationViewProps) {
   ];
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold">Documentation</h2>
+    <div className="space-y-8">
+      <h2 className="text-xl font-bold text-foreground">Documentation</h2>
       {sections.map(
         ({ key, label }) =>
           docs[key as keyof typeof docs] && (
             <section key={key}>
-              <h3 className="text-lg font-semibold mb-2">{label}</h3>
-              <div className="prose prose-sm dark:prose-invert max-w-none">
-                <pre className="text-sm whitespace-pre-wrap bg-muted p-4 rounded-lg font-sans leading-relaxed">
+              <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-3">{label}</h3>
+              <div className="panel rounded-lg p-4">
+                <pre className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/80 font-sans">
                   {docs[key as keyof typeof docs]}
                 </pre>
               </div>

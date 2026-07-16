@@ -1,0 +1,879 @@
+{
+  "project_id": "ff496c04-b95f-47a3-803d-3f396ff2b80b",
+  "timestamp": "2026-07-15T15:52:39.470613+00:00",
+  "description": "Step completed: architect",
+  "state": {
+    "idea": "Design a Hospital Management System.\n\nModules:\n\nPatient Registration\n\nDoctor Management\n\nAppointment Booking\n\nBilling\n\nMedicine Inventory\n\nLaboratory Reports\n\nMedical History\n\nRole-based Authentication\n\nAdmin Dashboard\n\nDoctor Dashboard\n\nPatient Dashboard\n\nREST API\n\nNotification System\n\nGenerate:\n\nRequirements\n\nArchitecture\n\nDatabase schema\n\nFolder structure\n\nFrontend\n\nBackend\n\nTests\n\nDocumentation\n\nDeployment plan",
+    "constraints": null,
+    "project_id": "ff496c04-b95f-47a3-803d-3f396ff2b80b",
+    "status": "running",
+    "current_agent": "architect",
+    "requirements": {
+      "title": "Hospital Management System",
+      "purpose": "The system provides an integrated platform for hospitals to manage patient registration, doctor schedules, appointments, billing, inventory, and laboratory reports. It streamlines administrative workflows, improves data accuracy, and enhances patient and staff experiences while ensuring compliance with healthcare regulations.",
+      "scope": "In-scope v1: Patient registration, doctor management, appointment booking, billing, medicine inventory, laboratory reports, medical history, role\u2011based authentication, admin dashboard, doctor dashboard, patient dashboard, REST API, and notification system (email/SMS). Out-of-scope v1: Telemedicine video calls, advanced analytics, multi\u2011language support, integration with external EMR systems, and on\u2011premise deployment.",
+      "functional_requirements": [
+        {
+          "id": "FR-01",
+          "description": "The system shall allow authorized staff to create a new patient record with required fields (name, DOB, national ID, contact) and reject creation if the national ID already exists.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-02",
+          "description": "Patients shall be able to update their contact information via the patient portal, with validation of email format and phone number length.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-03",
+          "description": "The system shall enable admins to add, edit, and deactivate doctor profiles, ensuring each profile has a unique medical license number.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-04",
+          "description": "Patients shall be able to schedule an appointment with a selected doctor for a specific date and time, and the system shall prevent double\u2011booking of the same doctor slot.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-05",
+          "description": "Patients shall be able to cancel a booked appointment up to 24 hours before the appointment start time; the system shall record the cancellation and send a notification to the doctor.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-06",
+          "description": "The system shall generate an invoice for each completed appointment, calculate applicable insurance coverage, and mark the invoice as paid when payment is confirmed.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-07",
+          "description": "Pharmacy staff shall be able to add new medicines and update stock quantities; the system shall trigger a low\u2011stock alert when quantity falls below a configurable threshold.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-08",
+          "description": "Lab technicians shall be able to upload a PDF laboratory report linked to a patient and a specific appointment; the system shall notify the patient and the attending doctor of the new report.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-09",
+          "description": "The system shall enforce role\u2011based authentication, granting access only to resources permitted for the logged\u2011in role (admin, doctor, patient, staff).",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-10",
+          "description": "The notification service shall send email and SMS reminders for upcoming appointments, billing due dates, and new lab results, and retry up to three times on failure.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-11",
+          "description": "Admins shall be able to view system health metrics, user counts, and recent activity logs on the admin dashboard.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-12",
+          "description": "Doctors shall be able to view their daily schedule, patient medical history, and pending lab reports on the doctor dashboard.",
+          "priority": "P0"
+        }
+      ],
+      "non_functional_requirements": [
+        {
+          "id": "NFR-01",
+          "description": "All REST API endpoints shall respond in under 200\u202fms at the 95th percentile under a load of 500 concurrent users.",
+          "category": "performance"
+        },
+        {
+          "id": "NFR-02",
+          "description": "All stored data shall be encrypted at rest using AES\u2011256 and all network traffic shall use TLS\u202f1.3; the system shall comply with HIPAA security rules.",
+          "category": "security"
+        },
+        {
+          "id": "NFR-03",
+          "description": "The patient portal shall allow a new user to complete registration in under 5\u202fminutes on a desktop browser with a 1080p display.",
+          "category": "usability"
+        },
+        {
+          "id": "NFR-04",
+          "description": "The system shall achieve 99.95\u202f% monthly uptime, with automatic failover to a secondary AWS region within 30\u202fseconds of a primary region outage.",
+          "category": "availability"
+        },
+        {
+          "id": "NFR-05",
+          "description": "The architecture shall scale horizontally to support at least 10\u202f000 concurrent sessions without degrading response time beyond the performance target.",
+          "category": "scalability"
+        },
+        {
+          "id": "NFR-06",
+          "description": "Unit test coverage shall be \u2265\u202f80\u202f% and the CI pipeline shall run static analysis, unit tests, and security scans on every commit.",
+          "category": "maintainability"
+        }
+      ],
+      "user_stories": [
+        {
+          "id": "US-01",
+          "description": "As a patient, I want to book an appointment online so that I can secure a convenient time without calling the hospital.",
+          "priority": "P0"
+        },
+        {
+          "id": "US-02",
+          "description": "As a doctor, I want to view my daily schedule and each patient\u2019s medical history so that I can prepare for consultations efficiently.",
+          "priority": "P0"
+        },
+        {
+          "id": "US-03",
+          "description": "As a billing clerk, I want the system to generate and send invoices automatically after each appointment so that billing is accurate and timely.",
+          "priority": "P1"
+        }
+      ],
+      "constraints": [
+        "Must use PostgreSQL 15+ for all relational data storage.",
+        "Must comply with HIPAA regulations for patient data privacy and security.",
+        "Must be containerized with Docker and deployed on AWS (ECS/Fargate) using CI/CD pipelines."
+      ],
+      "assumptions": [
+        "Users (patients, staff) have reliable internet access via broadband or cellular networks.",
+        "Hospital IT provides a secure VPC and IAM roles for AWS resources.",
+        "A third\u2011party SMS gateway (e.g., Twilio) is available for notification delivery."
+      ],
+      "open_issues": [
+        "Should the system support telemedicine video consultations in a future release?",
+        "What is the required retention period for medical records to satisfy legal obligations?"
+      ]
+    },
+    "architecture": {
+      "title": "Hospital Management System Architecture",
+      "overview": "The Hospital Management System (HMS) provides a unified platform for patient registration, doctor management, appointment scheduling, billing, inventory, and laboratory reporting. It follows a modular monolith pattern with clear bounded contexts, enabling independent development while sharing a common data layer. Security, observability, and scalability are baked in to meet HIPAA compliance and high availability requirements.",
+      "architecture_pattern": "Modular Monolith",
+      "components": [
+        {
+          "name": "Auth Service",
+          "description": "Handles role\u2011based authentication, JWT issuance, token refresh, and integrates with AWS Secrets Manager for credential storage.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Validate user credentials and issue access/refresh JWT tokens",
+            "Enforce role\u2011based access control for all downstream services"
+          ],
+          "dependencies": [],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/auth/login",
+              "method": "POST",
+              "description": "Authenticate user and return JWT access and refresh tokens"
+            },
+            {
+              "path": "/api/v1/auth/refresh",
+              "method": "POST",
+              "description": "Refresh expired access token using a valid refresh token"
+            }
+          ]
+        },
+        {
+          "name": "Patient Service",
+          "description": "Manages patient records, medical history, and provides patient\u2011portal CRUD operations.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Create, read, update, and deactivate patient profiles",
+            "Store and retrieve medical history and linked lab reports"
+          ],
+          "dependencies": [
+            "Auth Service"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/patients",
+              "method": "POST",
+              "description": "Register a new patient (admin or self\u2011service)"
+            },
+            {
+              "path": "/api/v1/patients/{patient_id}",
+              "method": "GET",
+              "description": "Retrieve patient details and medical history"
+            },
+            {
+              "path": "/api/v1/patients/{patient_id}",
+              "method": "PUT",
+              "description": "Update patient contact information"
+            }
+          ]
+        },
+        {
+          "name": "Doctor Service",
+          "description": "Maintains doctor profiles, schedules, and provides doctor\u2011dashboard data.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Add, edit, deactivate doctor profiles and specialties",
+            "Expose daily schedule and availability for appointment booking"
+          ],
+          "dependencies": [
+            "Auth Service"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/doctors",
+              "method": "POST",
+              "description": "Create a new doctor profile"
+            },
+            {
+              "path": "/api/v1/doctors/{doctor_id}",
+              "method": "GET",
+              "description": "Get doctor details and current schedule"
+            },
+            {
+              "path": "/api/v1/doctors/{doctor_id}",
+              "method": "PUT",
+              "description": "Update doctor profile or availability"
+            }
+          ]
+        },
+        {
+          "name": "Appointment Service",
+          "description": "Coordinates appointment booking, cancellation, and notifies patients and staff.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Allow patients to book, view, and cancel appointments respecting business rules",
+            "Emit events to Notification Service for reminders and to Billing Service for invoicing"
+          ],
+          "dependencies": [
+            "Auth Service",
+            "Doctor Service",
+            "Patient Service",
+            "Notification Service",
+            "Billing Service"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/appointments",
+              "method": "POST",
+              "description": "Book a new appointment with a selected doctor"
+            },
+            {
+              "path": "/api/v1/appointments/{appointment_id}",
+              "method": "GET",
+              "description": "Retrieve appointment details"
+            },
+            {
+              "path": "/api/v1/appointments/{appointment_id}",
+              "method": "DELETE",
+              "description": "Cancel an appointment up to 24\u202fhours before start time"
+            }
+          ]
+        },
+        {
+          "name": "Billing Service",
+          "description": "Generates invoices, applies insurance rules, and tracks payment status.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Create invoice records for completed appointments",
+            "Calculate patient responsibility after insurance adjustments"
+          ],
+          "dependencies": [
+            "Auth Service",
+            "Appointment Service",
+            "Patient Service"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/billing/invoices",
+              "method": "POST",
+              "description": "Generate invoice for a completed appointment"
+            },
+            {
+              "path": "/api/v1/billing/invoices/{invoice_id}",
+              "method": "GET",
+              "description": "Retrieve invoice details and payment status"
+            }
+          ]
+        },
+        {
+          "name": "Notification Service",
+          "description": "Sends email and SMS reminders for appointments, billing due dates, and critical alerts.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Consume appointment and billing events from RabbitMQ",
+            "Dispatch templated email/SMS notifications via third\u2011party providers"
+          ],
+          "dependencies": [
+            "Auth Service",
+            "RabbitMQ"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/notifications/test",
+              "method": "POST",
+              "description": "Send a test notification to verify provider configuration"
+            }
+          ]
+        }
+      ],
+      "data_flow": [
+        {
+          "step": "1",
+          "description": "Client (web or mobile) sends an HTTP request to the API Gateway"
+        },
+        {
+          "step": "2",
+          "description": "API Gateway forwards the request to Auth Service for JWT validation"
+        },
+        {
+          "step": "3",
+          "description": "Validated request is routed to the target service (e.g., Appointment Service) based on the URL"
+        },
+        {
+          "step": "4",
+          "description": "Target service performs business logic, accesses PostgreSQL, and may publish events to RabbitMQ"
+        },
+        {
+          "step": "5",
+          "description": "If events are produced, Notification Service consumes them and sends email/SMS alerts"
+        },
+        {
+          "step": "6",
+          "description": "Service returns a JSON response; API Gateway forwards it back to the client"
+        }
+      ],
+      "tech_stack": {
+        "language": "Python 3.12",
+        "framework": "FastAPI 0.111+",
+        "database": "PostgreSQL 15 with pgcrypto extension",
+        "cache": "Redis 7.2",
+        "message_queue": "RabbitMQ 3.13",
+        "frontend": "React 18 with TypeScript"
+      },
+      "diagram_mermaid": "graph TD\n    Client[Client] --> APIGW[API Gateway]\n    APIGW --> Auth[Auth Service]\n    APIGW --> Patient[Patient Service]\n    APIGW --> Doctor[Doctor Service]\n    APIGW --> Appointment[Appointment Service]\n    APIGW --> Billing[Billing Service]\n    APIGW --> Notification[Notification Service]\n    Appointment --> RabbitMQ[RabbitMQ]\n    Notification --> EmailSMS[Email/SMS Provider]",
+      "deployment_strategy": "Docker containers built from multi\u2011stage Dockerfiles, deployed on AWS ECS with Fargate launch type. Services are defined as separate ECS tasks behind an Application Load Balancer. Auto\u2011scaling policies adjust task count based on CPU and request latency. Blue\u2011green deployments via AWS CodeDeploy ensure zero\u2011downtime releases. All resources reside in a private VPC with NAT gateways and VPC endpoints for S3 and Secrets Manager.",
+      "security_considerations": [
+        "All API endpoints require JWT authentication with role\u2011based claims",
+        "TLS 1.3 enforced for every inbound and outbound connection",
+        "AES\u2011256 encryption for data at rest; pgcrypto used for column\u2011level encryption of PHI",
+        "Secrets (DB passwords, JWT secret, third\u2011party API keys) stored in AWS Secrets Manager",
+        "OWASP Top\u201110 protections: input validation, rate limiting, CSRF tokens for state\u2011changing operations"
+      ],
+      "database_design": {
+        "engine": "PostgreSQL 15 with pgcrypto extension",
+        "tables": [
+          {
+            "name": "users",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "email",
+                "type": "VARCHAR(255)",
+                "constraints": "UNIQUE NOT NULL"
+              },
+              {
+                "name": "password_hash",
+                "type": "VARCHAR(255)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "role",
+                "type": "VARCHAR(50)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Authentication credentials and role information for all system users",
+            "relationships": []
+          },
+          {
+            "name": "patients",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "user_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES users(id)"
+              },
+              {
+                "name": "full_name",
+                "type": "VARCHAR(255)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "date_of_birth",
+                "type": "DATE",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "contact_number",
+                "type": "VARCHAR(20)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "address",
+                "type": "TEXT",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Core patient demographic data",
+            "relationships": [
+              "belongs_to -> users(id)"
+            ]
+          },
+          {
+            "name": "doctors",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "user_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES users(id)"
+              },
+              {
+                "name": "full_name",
+                "type": "VARCHAR(255)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "specialty",
+                "type": "VARCHAR(100)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "license_number",
+                "type": "VARCHAR(50)",
+                "constraints": "UNIQUE NOT NULL"
+              },
+              {
+                "name": "active",
+                "type": "BOOLEAN",
+                "constraints": "NOT NULL DEFAULT TRUE"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Doctor profile and credential data",
+            "relationships": [
+              "belongs_to -> users(id)"
+            ]
+          },
+          {
+            "name": "appointments",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "patient_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES patients(id)"
+              },
+              {
+                "name": "doctor_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES doctors(id)"
+              },
+              {
+                "name": "scheduled_start",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "scheduled_end",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "status",
+                "type": "VARCHAR(20)",
+                "constraints": "NOT NULL DEFAULT 'scheduled'"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Appointment booking records linking patients and doctors",
+            "relationships": [
+              "belongs_to -> patients(id)",
+              "belongs_to -> doctors(id)"
+            ]
+          },
+          {
+            "name": "bills",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "appointment_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES appointments(id)"
+              },
+              {
+                "name": "patient_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES patients(id)"
+              },
+              {
+                "name": "total_amount",
+                "type": "DECIMAL(10,2)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "insurance_coverage",
+                "type": "DECIMAL(10,2)",
+                "constraints": "NOT NULL DEFAULT 0"
+              },
+              {
+                "name": "patient_responsibility",
+                "type": "DECIMAL(10,2)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "paid",
+                "type": "BOOLEAN",
+                "constraints": "NOT NULL DEFAULT FALSE"
+              },
+              {
+                "name": "issued_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Financial invoice generated after an appointment",
+            "relationships": [
+              "belongs_to -> appointments(id)",
+              "belongs_to -> patients(id)"
+            ]
+          },
+          {
+            "name": "medicines",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "name",
+                "type": "VARCHAR(255)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "sku",
+                "type": "VARCHAR(100)",
+                "constraints": "UNIQUE NOT NULL"
+              },
+              {
+                "name": "quantity_in_stock",
+                "type": "INTEGER",
+                "constraints": "NOT NULL DEFAULT 0"
+              },
+              {
+                "name": "unit_price",
+                "type": "DECIMAL(10,2)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "updated_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Pharmacy inventory of medicines",
+            "relationships": []
+          },
+          {
+            "name": "lab_reports",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "patient_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES patients(id)"
+              },
+              {
+                "name": "appointment_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES appointments(id)"
+              },
+              {
+                "name": "report_url",
+                "type": "VARCHAR(512)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "uploaded_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Links to PDF lab reports associated with a patient and appointment",
+            "relationships": [
+              "belongs_to -> patients(id)",
+              "belongs_to -> appointments(id)"
+            ]
+          }
+        ],
+        "orm": "SQLAlchemy 2.0",
+        "migration_tool": "Alembic 1.13",
+        "caching_strategy": "Redis cache\u2011aside: cache frequently accessed lookup tables (e.g., doctors, medicines) for 5\u202fminutes; invalidate on write",
+        "sharding_strategy": null,
+        "backup_strategy": "Daily pg_dump to S3 with continuous WAL archiving for point\u2011in\u2011time recovery"
+      },
+      "api_spec": {
+        "protocol": "REST",
+        "base_url": "/api/v1",
+        "endpoints": [
+          {
+            "path": "/auth/login",
+            "method": "POST",
+            "description": "Authenticate user credentials and return JWT tokens",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": false,
+            "rate_limited": true
+          },
+          {
+            "path": "/patients",
+            "method": "POST",
+            "description": "Register a new patient (admin or self\u2011service)",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/patients/{patient_id}",
+            "method": "GET",
+            "description": "Retrieve patient profile and medical history",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/doctors",
+            "method": "POST",
+            "description": "Create a new doctor profile",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/appointments",
+            "method": "POST",
+            "description": "Book an appointment with a selected doctor",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/appointments/{appointment_id}",
+            "method": "DELETE",
+            "description": "Cancel an appointment up to 24\u202fhours before start time",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/billing/invoices",
+            "method": "POST",
+            "description": "Generate invoice for a completed appointment",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/notifications/test",
+            "method": "POST",
+            "description": "Send a test email/SMS notification",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": true
+          }
+        ],
+        "auth_method": "JWT with refresh tokens (access: 15\u202fmin, refresh: 7\u202fdays)",
+        "rate_limiting": "1000 requests/min per user; 200 requests/min for auth endpoints",
+        "versioning_strategy": "URL path versioning: /api/v1/, /api/v2/"
+      },
+      "folder_structure": {
+        "root": "hospital-management-system",
+        "entries": [
+          {
+            "name": "backend",
+            "type": "directory",
+            "children": [
+              {
+                "name": "app",
+                "type": "directory",
+                "children": [],
+                "description": "Application package with sub\u2011modules per service"
+              },
+              {
+                "name": "tests",
+                "type": "directory",
+                "children": [],
+                "description": "Unit and integration test suite"
+              },
+              {
+                "name": "Dockerfile",
+                "type": "file",
+                "children": [],
+                "description": "Docker image definition for backend"
+              },
+              {
+                "name": "requirements.txt",
+                "type": "file",
+                "children": [],
+                "description": "Python dependencies"
+              },
+              {
+                "name": "alembic",
+                "type": "directory",
+                "children": [],
+                "description": "Database migration scripts"
+              }
+            ],
+            "description": "Python FastAPI backend services"
+          },
+          {
+            "name": "frontend",
+            "type": "directory",
+            "children": [
+              {
+                "name": "admin-dashboard",
+                "type": "directory",
+                "children": [],
+                "description": "Admin UI source code"
+              },
+              {
+                "name": "doctor-dashboard",
+                "type": "directory",
+                "children": [],
+                "description": "Doctor UI source code"
+              },
+              {
+                "name": "patient-portal",
+                "type": "directory",
+                "children": [],
+                "description": "Patient UI source code"
+              },
+              {
+                "name": "public",
+                "type": "directory",
+                "children": [],
+                "description": "Static assets and index.html"
+              },
+              {
+                "name": "package.json",
+                "type": "file",
+                "children": [],
+                "description": "Node dependencies and scripts"
+              }
+            ],
+            "description": "React TypeScript client applications"
+          },
+          {
+            "name": "infrastructure",
+            "type": "directory",
+            "children": [
+              {
+                "name": "ecs",
+                "type": "directory",
+                "children": [],
+                "description": "ECS task definitions and service configs"
+              },
+              {
+                "name": "rds",
+                "type": "directory",
+                "children": [],
+                "description": "RDS instance and replica definitions"
+              },
+              {
+                "name": "vpc",
+                "type": "directory",
+                "children": [],
+                "description": "VPC, subnets, security groups"
+              },
+              {
+                "name": "ci-cd",
+                "type": "directory",
+                "children": [],
+                "description": "CodePipeline and CodeBuild specs"
+              }
+            ],
+            "description": "IaC for AWS resources"
+          },
+          {
+            "name": "docker-compose.yml",
+            "type": "file",
+            "children": [],
+            "description": "Local development orchestration"
+          }
+        ],
+        "description": "Monorepo containing backend, frontend, and infrastructure as code"
+      },
+      "scalability_notes": "Stateless FastAPI services run as ECS tasks behind an ALB; AWS Application Auto Scaling adjusts task count based on CPU and request latency. PostgreSQL uses read replicas for read\u2011heavy workloads and a writer instance for transactional consistency. Redis is deployed as an Elasticache cluster with automatic sharding. RabbitMQ is provisioned as a managed Amazon MQ broker with high availability across AZs.",
+      "monitoring_strategy": "Amazon CloudWatch for metrics and alarms, Grafana dashboards for custom visualizations, ELK stack (OpenSearch) for centralized log aggregation, Sentry for error tracking, and Datadog APM for distributed tracing across services."
+    },
+    "source_code": null,
+    "test_suite": null,
+    "documentation": null,
+    "review_report": null,
+    "start_time": "2026-07-15T15:52:32.496507+00:00",
+    "end_time": null,
+    "revision": 3,
+    "review_attempts": 0,
+    "max_review_attempts": 3,
+    "resume_mode": false,
+    "completed_steps": [
+      "architecture"
+    ],
+    "pending_steps": [
+      "requirements",
+      "architecture",
+      "development",
+      "code_review",
+      "testing",
+      "documentation"
+    ]
+  },
+  "token_usage": [
+    {
+      "agent": "architect",
+      "prompt_tokens": 3445,
+      "completion_tokens": 5547,
+      "total_tokens": 8992
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

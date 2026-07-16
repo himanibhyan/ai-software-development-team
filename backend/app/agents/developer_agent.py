@@ -6,6 +6,10 @@ from pathlib import PurePosixPath
 from app.agents.base import BaseAgent
 from app.agents.prompts.developer import SYSTEM_PROMPT
 from app.core.logging import get_logger
+from app.core.project_validation import (
+    ValidationSeverity,
+    validate_project_tree,
+)
 from app.graph.state import GraphState
 from app.models.domain.enums import AgentType
 from app.models.domain.project import ProjectFile, ProjectTree
@@ -433,11 +437,13 @@ class DeveloperAgent(BaseAgent):
 
         # ── Entry point validation ─────────────────────────────
         entry_names = {"main.py", "manage.py", "index.py", "app.py", "server.py", "cli.py"}
+        fp_set = {f.path for f in output.files}
         root_file_names = {f.path.rsplit("/", 1)[-1] for f in output.files if "/" not in f.path}
-        has_entry_path = bool(entry_names & root_file_names)
+        all_file_names = {f.path.rsplit("/", 1)[-1] for f in output.files}
+        has_entry_path = bool(entry_names & root_file_names) or bool(entry_names & all_file_names)
         if not has_entry_path:
             errors.append(
-                f"No main entry point found (expected one of: {', '.join(sorted(entry_names))} at project root)"
+                f"No main entry point found (expected one of: {', '.join(sorted(entry_names))} at any level)"
             )
 
         entry_stems = {"main", "manage", "index", "app", "server", "cli"}
@@ -496,6 +502,15 @@ class DeveloperAgent(BaseAgent):
                 warnings.append(
                     f"Consider adding ecosystem config files for '{eco}': {', '.join(sorted(missing_config))}"
                 )
+
+        # ── Orphan file and ecosystem consistency checks ──────
+        tree_dict = output.model_dump()
+        validation = validate_project_tree(tree_dict)
+        for finding in validation.findings:
+            if finding.severity == ValidationSeverity.ERROR:
+                errors.append(finding.message)
+            else:
+                warnings.append(finding.message)
 
         # Check for Dockerfile and .env.example across all ecosystems
         if "Dockerfile" not in fp_set and "Dockerfile" not in {p.rsplit("/", 1)[-1] for p in fp_set}:

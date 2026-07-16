@@ -1,0 +1,153 @@
+{
+  "title": "Emergency Disaster Response Platform",
+  "purpose": "A real-time coordination system for first responders, dispatchers, and command centers during natural disasters and large-scale emergencies. It enables incident reporting, resource tracking, live mapping, mass notifications, offline operation, and post-event analysis to improve situational awareness and response efficiency.",
+  "scope": "In-scope v1: User authentication with 2FA, incident reporting, resource assignment, real-time map view, mass notification (SMS/email/push), offline data entry with sync, integration with weather and seismic APIs, role-based access control, audit logging, and post-event PDF reports. Out-of-scope v1: AI predictive analytics, multi-language support, long-term archival beyond 90 days, integration with third\u2011party logistics providers, and voice communication features.",
+  "functional_requirements": [
+    {
+      "id": "FR-01",
+      "description": "Users shall be able to register and authenticate using email/password and two-factor authentication (2FA).",
+      "priority": "P0"
+    },
+    {
+      "id": "FR-02",
+      "description": "First responders shall be able to submit incident reports with location, type, severity, and attach photos or videos.",
+      "priority": "P0"
+    },
+    {
+      "id": "FR-03",
+      "description": "The system shall allow dispatchers to assign resources (personnel, equipment, supplies) to an incident and update assignment status.",
+      "priority": "P0"
+    },
+    {
+      "id": "FR-04",
+      "description": "Command center users shall be able to view a real-time map displaying incident locations, resource positions, and affected area boundaries.",
+      "priority": "P0"
+    },
+    {
+      "id": "FR-05",
+      "description": "The system shall send mass notifications via SMS, email, and push to selected user groups within 5 seconds of trigger.",
+      "priority": "P0"
+    },
+    {
+      "id": "FR-06",
+      "description": "The platform shall support offline operation for field devices, allowing data entry while disconnected and synchronizing changes upon reconnection.",
+      "priority": "P1"
+    },
+    {
+      "id": "FR-07",
+      "description": "The system shall integrate with external weather API to display current weather alerts on the map for incident areas.",
+      "priority": "P1"
+    },
+    {
+      "id": "FR-08",
+      "description": "The system shall integrate with seismic monitoring API to automatically create an incident when magnitude >5.0 is reported.",
+      "priority": "P1"
+    },
+    {
+      "id": "FR-09",
+      "description": "Users shall be able to update incident status (e.g., \"Active\", \"Resolved\", \"Escalated\") and the change shall be reflected in real-time to all connected users.",
+      "priority": "P0"
+    },
+    {
+      "id": "FR-10",
+      "description": "The system shall enforce role-based access control: first responders can view and edit their own reports; dispatchers can assign resources; command center can view all data.",
+      "priority": "P0"
+    },
+    {
+      "id": "FR-11",
+      "description": "The system shall generate post-event analysis reports summarizing incidents, resource utilization, and response times, downloadable as PDF.",
+      "priority": "P1"
+    },
+    {
+      "id": "FR-12",
+      "description": "The system shall log all user actions with timestamp and user ID for audit purposes.",
+      "priority": "P1"
+    },
+    {
+      "id": "FR-13",
+      "description": "The system shall provide a searchable incident history with filters by date, type, and status.",
+      "priority": "P1"
+    },
+    {
+      "id": "FR-14",
+      "description": "The system shall validate uploaded media files to be no larger than 10 MB and of allowed types (jpg, png, mp4).",
+      "priority": "P1"
+    },
+    {
+      "id": "FR-15",
+      "description": "The system shall display a warning and prevent duplicate incident submissions within 2 minutes of same location and type.",
+      "priority": "P1"
+    }
+  ],
+  "non_functional_requirements": [
+    {
+      "id": "NFR-01",
+      "description": "The system shall process incident report submissions in under 300ms at the 95th percentile under 5,000 concurrent users.",
+      "category": "performance"
+    },
+    {
+      "id": "NFR-02",
+      "description": "All user authentication data shall be encrypted using AES-256 at rest and TLS 1.3 in transit. All passwords shall be hashed with bcrypt (cost factor 12). The system shall comply with NIST SP 800-53.",
+      "category": "security"
+    },
+    {
+      "id": "NFR-03",
+      "description": "First responder shall be able to submit an incident report in under 45 seconds with no more than 5 clicks.",
+      "category": "usability"
+    },
+    {
+      "id": "NFR-04",
+      "description": "The platform shall maintain 99.95% uptime measured over a month. Maximum allowed data loss: 30 seconds.",
+      "category": "reliability"
+    },
+    {
+      "id": "NFR-05",
+      "description": "The system shall support 15,000 concurrent users without degradation in response time exceeding 500ms.",
+      "category": "scalability"
+    },
+    {
+      "id": "NFR-06",
+      "description": "Code coverage shall be maintained at 85% or above. Deployment pipeline shall complete in under 10 minutes.",
+      "category": "maintainability"
+    }
+  ],
+  "user_stories": [
+    {
+      "id": "US-01",
+      "description": "As a first responder, I want to submit incident reports with location and media so that emergency teams can quickly assess the situation.",
+      "priority": "P0"
+    },
+    {
+      "id": "US-02",
+      "description": "As a dispatcher, I want to assign resources to incidents and track their status so that response efforts are coordinated efficiently.",
+      "priority": "P0"
+    },
+    {
+      "id": "US-03",
+      "description": "As a command center analyst, I want to view a real-time map of all incidents and resources so that I can make strategic decisions.",
+      "priority": "P0"
+    },
+    {
+      "id": "US-04",
+      "description": "As a field officer, I want to operate the app offline and sync data when connectivity is restored so that I can continue work in remote areas.",
+      "priority": "P1"
+    }
+  ],
+  "constraints": [
+    "Must use PostgreSQL 15+ for relational data and Redis for real-time state caching.",
+    "Must comply with NFPA 1221 emergency management standards and GDPR for personal data protection.",
+    "Must be deployed on AWS us-east-1 region with auto-scaling groups and IAM role segregation.",
+    "Team size: 4 engineers, 1 product manager, 1 designer. Timeline: 2 months to MVP."
+  ],
+  "assumptions": [
+    "Users have mobile devices with 4G/5G connectivity and GPS capability.",
+    "Weather and seismic APIs are available with sufficient rate limits and API keys.",
+    "Field devices can cache up to 100 MB of offline data before synchronization.",
+    "All participating agencies have pre-established trust relationships for data sharing."
+  ],
+  "open_issues": [
+    "Decision needed on supporting satellite communication for offline sync in remote areas.",
+    "Determine the data retention period for incident logs and audit trails.",
+    "Whether to include voice communication integration in v1."
+  ]
+}

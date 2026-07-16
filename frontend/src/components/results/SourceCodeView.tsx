@@ -1,3 +1,5 @@
+import { CopyButton } from '@/components/ui/copy-button';
+
 interface SourceCodeViewProps {
   data: Record<string, unknown>;
 }
@@ -20,9 +22,9 @@ export function SourceCodeView({ data }: SourceCodeViewProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Source Code</h2>
+        <h2 className="text-xl font-bold text-foreground">Source Code</h2>
         <p className="text-sm text-muted-foreground">
           {tree.files.length} file{tree.files.length !== 1 ? 's' : ''}
           {tree.root ? ` in ${tree.root}` : ''}
@@ -35,19 +37,23 @@ export function SourceCodeView({ data }: SourceCodeViewProps) {
         </div>
       )}
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         {tree.files.map((file, i) => (
-          <div key={i} className="border rounded-lg overflow-hidden">
-            <div className="bg-muted px-4 py-2 text-sm font-mono flex items-center justify-between">
-              <span>{file.path}</span>
-              {file.language && (
-                <span className="text-xs text-muted-foreground">
-                  {file.language}
-                </span>
-              )}
+          <div key={i} className="panel rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-xs text-muted-foreground">·</span>
+                <span className="text-sm font-mono text-foreground truncate">{file.path}</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {file.language && (
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{file.language}</span>
+                )}
+                <CopyButton text={file.content} />
+              </div>
             </div>
-            <pre className="text-xs p-4 overflow-x-auto bg-background">
-              <code>{file.content}</code>
+            <pre className="text-xs p-4 overflow-x-auto bg-[#0a0a0a] leading-relaxed">
+              <code className="text-foreground/80">{file.content}</code>
             </pre>
           </div>
         ))}

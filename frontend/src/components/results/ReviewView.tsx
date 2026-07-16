@@ -25,22 +25,13 @@ export function ReviewView({ data }: ReviewViewProps) {
     );
   }
 
-  const scoreColor =
-    review.overall_score != null
-      ? review.overall_score >= 7
-        ? 'text-emerald-500'
-        : review.overall_score >= 4
-          ? 'text-amber-500'
-          : 'text-destructive'
-      : '';
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Code Review</h2>
+        <h2 className="text-xl font-bold text-foreground">Code Review</h2>
         {review.overall_score != null && (
           <div className="text-center">
-            <div className={`text-3xl font-bold ${scoreColor}`}>
+            <div className={`text-2xl font-bold ${review.overall_score >= 7 ? 'text-primary' : review.overall_score >= 4 ? 'text-yellow-500' : 'text-destructive'}`}>
               {review.overall_score.toFixed(1)}
             </div>
             <p className="text-xs text-muted-foreground">/ 10</p>
@@ -50,8 +41,8 @@ export function ReviewView({ data }: ReviewViewProps) {
 
       {review.summary && (
         <section>
-          <h3 className="font-semibold mb-1">Summary</h3>
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">Summary</h3>
+          <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
             {review.summary}
           </p>
         </section>
@@ -59,10 +50,13 @@ export function ReviewView({ data }: ReviewViewProps) {
 
       {review.strengths && review.strengths.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-1 text-emerald-600 dark:text-emerald-400">Strengths</h3>
-          <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+          <h3 className="text-xs uppercase tracking-wider text-primary font-semibold mb-2">Strengths</h3>
+          <ul className="space-y-1">
             {review.strengths.map((s, i) => (
-              <li key={i}>{s}</li>
+              <li key={i} className="text-sm text-foreground/80 flex items-start gap-2">
+                <span className="text-primary mt-1.5 shrink-0">—</span>
+                {s}
+              </li>
             ))}
           </ul>
         </section>
@@ -70,10 +64,13 @@ export function ReviewView({ data }: ReviewViewProps) {
 
       {review.weaknesses && review.weaknesses.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-1 text-amber-600 dark:text-amber-400">Weaknesses</h3>
-          <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+          <h3 className="text-xs uppercase tracking-wider text-yellow-500 font-semibold mb-2">Weaknesses</h3>
+          <ul className="space-y-1">
             {review.weaknesses.map((w, i) => (
-              <li key={i}>{w}</li>
+              <li key={i} className="text-sm text-foreground/80 flex items-start gap-2">
+                <span className="text-yellow-500 mt-1.5 shrink-0">—</span>
+                {w}
+              </li>
             ))}
           </ul>
         </section>
@@ -81,10 +78,13 @@ export function ReviewView({ data }: ReviewViewProps) {
 
       {review.security_concerns && review.security_concerns.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-1 text-destructive">Security Concerns</h3>
-          <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+          <h3 className="text-xs uppercase tracking-wider text-destructive font-semibold mb-2">Security Concerns</h3>
+          <ul className="space-y-1">
             {review.security_concerns.map((s, i) => (
-              <li key={i}>{s}</li>
+              <li key={i} className="text-sm text-foreground/80 flex items-start gap-2">
+                <span className="text-destructive mt-1.5 shrink-0">—</span>
+                {s}
+              </li>
             ))}
           </ul>
         </section>
@@ -92,34 +92,29 @@ export function ReviewView({ data }: ReviewViewProps) {
 
       {review.comments && review.comments.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-2">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-3">
             Comments ({review.comments.length})
           </h3>
           <div className="space-y-3">
             {review.comments.map((c, i) => {
-              const sevColor =
+              const sevBorder =
                 c.severity === 'critical' || c.severity === 'error'
-                  ? 'border-destructive/50'
+                  ? 'border-l-destructive'
                   : c.severity === 'warning'
-                    ? 'border-amber-500/50'
-                    : 'border-border';
+                    ? 'border-l-yellow-500'
+                    : 'border-l-border';
               return (
-                <div key={i} className={`border-l-4 ${sevColor} pl-3 py-2`}>
+                <div key={i} className={`border-l-2 ${sevBorder} pl-4 py-1`}>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                     <span className="font-mono">{c.file_path}</span>
                     {c.line_start != null && (
-                      <span>
-                        L{c.line_start}
-                        {c.line_end != null && c.line_end !== c.line_start
-                          ? `-${c.line_end}`
-                          : ''}
-                      </span>
+                      <span>L{c.line_start}{c.line_end != null && c.line_end !== c.line_start ? `-${c.line_end}` : ''}</span>
                     )}
                     {c.severity && (
                       <span className="capitalize">({c.severity})</span>
                     )}
                   </div>
-                  <p className="text-sm">{c.message}</p>
+                  <p className="text-sm text-foreground/80">{c.message}</p>
                   {c.suggestion && (
                     <p className="text-xs text-muted-foreground mt-1">
                       Suggestion: {c.suggestion}

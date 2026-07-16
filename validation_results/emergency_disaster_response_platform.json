@@ -1,0 +1,88 @@
+{
+  "project": "Emergency Disaster Response Platform",
+  "expected_complexity": "large",
+  "project_id": "d41bd4be-bdae-41bd-a45e-c76f579d3e31",
+  "agents": {
+    "requirements": {
+      "success": true,
+      "has_artifact": true,
+      "token_usage": {
+        "agent": "requirements",
+        "prompt_tokens": 4006,
+        "completion_tokens": 3260,
+        "total_tokens": 7266
+      },
+      "error_count": 0,
+      "errors": []
+    },
+    "architecture": {
+      "success": true,
+      "has_artifact": true,
+      "token_usage": {},
+      "error_count": 0,
+      "errors": []
+    },
+    "developer": {
+      "success": true,
+      "has_artifact": true,
+      "token_usage": {
+        "agent": "developer",
+        "prompt_tokens": 3222,
+        "completion_tokens": 9853,
+        "total_tokens": 13075
+      },
+      "error_count": 0,
+      "errors": []
+    },
+    "code_review": {
+      "success": true,
+      "has_artifact": true,
+      "token_usage": {
+        "agent": "code_review",
+        "prompt_tokens": 5067,
+        "completion_tokens": 2551,
+        "total_tokens": 7618
+      },
+      "error_count": 0,
+      "errors": []
+    },
+    "tester": {
+      "success": true,
+      "has_artifact": true,
+      "token_usage": {
+        "agent": "tester",
+        "prompt_tokens": 4911,
+        "completion_tokens": 4572,
+        "total_tokens": 9483
+      },
+      "error_count": 0,
+      "errors": []
+    },
+    "documentation": {
+      "success": true,
+      "has_artifact": true,
+      "token_usage": {
+        "agent": "documentation",
+        "prompt_tokens": 1136,
+        "completion_tokens": 5066,
+        "total_tokens": 6202
+      },
+      "error_count": 0,
+      "errors": []
+    }
+  },
+  "total_duration_s": 285.1,
+  "overall_status": "completed",
+  "errors": [],
+  "warnings_list": [],
+  "error": null,
+  "retries": {
+    "requirements": 0,
+    "architecture": 0,
+    "developer": 1,
+    "code_review": 1,
+    "tester": 0,
+    "documentation": 0
+  },
+  "computed_complexity": "medium"
+}

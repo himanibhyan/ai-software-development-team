@@ -1,0 +1,1136 @@
+{
+  "project_id": "ff496c04-b95f-47a3-803d-3f396ff2b80b",
+  "timestamp": "2026-07-15T15:54:51.993336+00:00",
+  "description": "Step completed: developer",
+  "state": {
+    "idea": "Design a Hospital Management System.\n\nModules:\n\nPatient Registration\n\nDoctor Management\n\nAppointment Booking\n\nBilling\n\nMedicine Inventory\n\nLaboratory Reports\n\nMedical History\n\nRole-based Authentication\n\nAdmin Dashboard\n\nDoctor Dashboard\n\nPatient Dashboard\n\nREST API\n\nNotification System\n\nGenerate:\n\nRequirements\n\nArchitecture\n\nDatabase schema\n\nFolder structure\n\nFrontend\n\nBackend\n\nTests\n\nDocumentation\n\nDeployment plan",
+    "constraints": null,
+    "project_id": "ff496c04-b95f-47a3-803d-3f396ff2b80b",
+    "status": "running",
+    "current_agent": "developer",
+    "requirements": {
+      "title": "Hospital Management System",
+      "purpose": "The system provides an integrated platform for hospitals to manage patient registration, doctor schedules, appointments, billing, inventory, and laboratory reports. It streamlines administrative workflows, improves data accuracy, and enhances patient and staff experiences while ensuring compliance with healthcare regulations.",
+      "scope": "In-scope v1: Patient registration, doctor management, appointment booking, billing, medicine inventory, laboratory reports, medical history, role\u2011based authentication, admin dashboard, doctor dashboard, patient dashboard, REST API, and notification system (email/SMS). Out-of-scope v1: Telemedicine video calls, advanced analytics, multi\u2011language support, integration with external EMR systems, and on\u2011premise deployment.",
+      "functional_requirements": [
+        {
+          "id": "FR-01",
+          "description": "The system shall allow authorized staff to create a new patient record with required fields (name, DOB, national ID, contact) and reject creation if the national ID already exists.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-02",
+          "description": "Patients shall be able to update their contact information via the patient portal, with validation of email format and phone number length.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-03",
+          "description": "The system shall enable admins to add, edit, and deactivate doctor profiles, ensuring each profile has a unique medical license number.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-04",
+          "description": "Patients shall be able to schedule an appointment with a selected doctor for a specific date and time, and the system shall prevent double\u2011booking of the same doctor slot.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-05",
+          "description": "Patients shall be able to cancel a booked appointment up to 24 hours before the appointment start time; the system shall record the cancellation and send a notification to the doctor.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-06",
+          "description": "The system shall generate an invoice for each completed appointment, calculate applicable insurance coverage, and mark the invoice as paid when payment is confirmed.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-07",
+          "description": "Pharmacy staff shall be able to add new medicines and update stock quantities; the system shall trigger a low\u2011stock alert when quantity falls below a configurable threshold.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-08",
+          "description": "Lab technicians shall be able to upload a PDF laboratory report linked to a patient and a specific appointment; the system shall notify the patient and the attending doctor of the new report.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-09",
+          "description": "The system shall enforce role\u2011based authentication, granting access only to resources permitted for the logged\u2011in role (admin, doctor, patient, staff).",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-10",
+          "description": "The notification service shall send email and SMS reminders for upcoming appointments, billing due dates, and new lab results, and retry up to three times on failure.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-11",
+          "description": "Admins shall be able to view system health metrics, user counts, and recent activity logs on the admin dashboard.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-12",
+          "description": "Doctors shall be able to view their daily schedule, patient medical history, and pending lab reports on the doctor dashboard.",
+          "priority": "P0"
+        }
+      ],
+      "non_functional_requirements": [
+        {
+          "id": "NFR-01",
+          "description": "All REST API endpoints shall respond in under 200\u202fms at the 95th percentile under a load of 500 concurrent users.",
+          "category": "performance"
+        },
+        {
+          "id": "NFR-02",
+          "description": "All stored data shall be encrypted at rest using AES\u2011256 and all network traffic shall use TLS\u202f1.3; the system shall comply with HIPAA security rules.",
+          "category": "security"
+        },
+        {
+          "id": "NFR-03",
+          "description": "The patient portal shall allow a new user to complete registration in under 5\u202fminutes on a desktop browser with a 1080p display.",
+          "category": "usability"
+        },
+        {
+          "id": "NFR-04",
+          "description": "The system shall achieve 99.95\u202f% monthly uptime, with automatic failover to a secondary AWS region within 30\u202fseconds of a primary region outage.",
+          "category": "availability"
+        },
+        {
+          "id": "NFR-05",
+          "description": "The architecture shall scale horizontally to support at least 10\u202f000 concurrent sessions without degrading response time beyond the performance target.",
+          "category": "scalability"
+        },
+        {
+          "id": "NFR-06",
+          "description": "Unit test coverage shall be \u2265\u202f80\u202f% and the CI pipeline shall run static analysis, unit tests, and security scans on every commit.",
+          "category": "maintainability"
+        }
+      ],
+      "user_stories": [
+        {
+          "id": "US-01",
+          "description": "As a patient, I want to book an appointment online so that I can secure a convenient time without calling the hospital.",
+          "priority": "P0"
+        },
+        {
+          "id": "US-02",
+          "description": "As a doctor, I want to view my daily schedule and each patient\u2019s medical history so that I can prepare for consultations efficiently.",
+          "priority": "P0"
+        },
+        {
+          "id": "US-03",
+          "description": "As a billing clerk, I want the system to generate and send invoices automatically after each appointment so that billing is accurate and timely.",
+          "priority": "P1"
+        }
+      ],
+      "constraints": [
+        "Must use PostgreSQL 15+ for all relational data storage.",
+        "Must comply with HIPAA regulations for patient data privacy and security.",
+        "Must be containerized with Docker and deployed on AWS (ECS/Fargate) using CI/CD pipelines."
+      ],
+      "assumptions": [
+        "Users (patients, staff) have reliable internet access via broadband or cellular networks.",
+        "Hospital IT provides a secure VPC and IAM roles for AWS resources.",
+        "A third\u2011party SMS gateway (e.g., Twilio) is available for notification delivery."
+      ],
+      "open_issues": [
+        "Should the system support telemedicine video consultations in a future release?",
+        "What is the required retention period for medical records to satisfy legal obligations?"
+      ]
+    },
+    "architecture": {
+      "title": "Hospital Management System Architecture",
+      "overview": "The Hospital Management System (HMS) provides a unified platform for patient registration, doctor management, appointment scheduling, billing, inventory, and laboratory reporting. It follows a modular monolith pattern with clear bounded contexts, enabling independent development while sharing a common data layer. Security, observability, and scalability are baked in to meet HIPAA compliance and high availability requirements.",
+      "architecture_pattern": "Modular Monolith",
+      "components": [
+        {
+          "name": "Auth Service",
+          "description": "Handles role\u2011based authentication, JWT issuance, token refresh, and integrates with AWS Secrets Manager for credential storage.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Validate user credentials and issue access/refresh JWT tokens",
+            "Enforce role\u2011based access control for all downstream services"
+          ],
+          "dependencies": [],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/auth/login",
+              "method": "POST",
+              "description": "Authenticate user and return JWT access and refresh tokens"
+            },
+            {
+              "path": "/api/v1/auth/refresh",
+              "method": "POST",
+              "description": "Refresh expired access token using a valid refresh token"
+            }
+          ]
+        },
+        {
+          "name": "Patient Service",
+          "description": "Manages patient records, medical history, and provides patient\u2011portal CRUD operations.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Create, read, update, and deactivate patient profiles",
+            "Store and retrieve medical history and linked lab reports"
+          ],
+          "dependencies": [
+            "Auth Service"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/patients",
+              "method": "POST",
+              "description": "Register a new patient (admin or self\u2011service)"
+            },
+            {
+              "path": "/api/v1/patients/{patient_id}",
+              "method": "GET",
+              "description": "Retrieve patient details and medical history"
+            },
+            {
+              "path": "/api/v1/patients/{patient_id}",
+              "method": "PUT",
+              "description": "Update patient contact information"
+            }
+          ]
+        },
+        {
+          "name": "Doctor Service",
+          "description": "Maintains doctor profiles, schedules, and provides doctor\u2011dashboard data.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Add, edit, deactivate doctor profiles and specialties",
+            "Expose daily schedule and availability for appointment booking"
+          ],
+          "dependencies": [
+            "Auth Service"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/doctors",
+              "method": "POST",
+              "description": "Create a new doctor profile"
+            },
+            {
+              "path": "/api/v1/doctors/{doctor_id}",
+              "method": "GET",
+              "description": "Get doctor details and current schedule"
+            },
+            {
+              "path": "/api/v1/doctors/{doctor_id}",
+              "method": "PUT",
+              "description": "Update doctor profile or availability"
+            }
+          ]
+        },
+        {
+          "name": "Appointment Service",
+          "description": "Coordinates appointment booking, cancellation, and notifies patients and staff.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Allow patients to book, view, and cancel appointments respecting business rules",
+            "Emit events to Notification Service for reminders and to Billing Service for invoicing"
+          ],
+          "dependencies": [
+            "Auth Service",
+            "Doctor Service",
+            "Patient Service",
+            "Notification Service",
+            "Billing Service"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/appointments",
+              "method": "POST",
+              "description": "Book a new appointment with a selected doctor"
+            },
+            {
+              "path": "/api/v1/appointments/{appointment_id}",
+              "method": "GET",
+              "description": "Retrieve appointment details"
+            },
+            {
+              "path": "/api/v1/appointments/{appointment_id}",
+              "method": "DELETE",
+              "description": "Cancel an appointment up to 24\u202fhours before start time"
+            }
+          ]
+        },
+        {
+          "name": "Billing Service",
+          "description": "Generates invoices, applies insurance rules, and tracks payment status.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Create invoice records for completed appointments",
+            "Calculate patient responsibility after insurance adjustments"
+          ],
+          "dependencies": [
+            "Auth Service",
+            "Appointment Service",
+            "Patient Service"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/billing/invoices",
+              "method": "POST",
+              "description": "Generate invoice for a completed appointment"
+            },
+            {
+              "path": "/api/v1/billing/invoices/{invoice_id}",
+              "method": "GET",
+              "description": "Retrieve invoice details and payment status"
+            }
+          ]
+        },
+        {
+          "name": "Notification Service",
+          "description": "Sends email and SMS reminders for appointments, billing due dates, and critical alerts.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Consume appointment and billing events from RabbitMQ",
+            "Dispatch templated email/SMS notifications via third\u2011party providers"
+          ],
+          "dependencies": [
+            "Auth Service",
+            "RabbitMQ"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/notifications/test",
+              "method": "POST",
+              "description": "Send a test notification to verify provider configuration"
+            }
+          ]
+        }
+      ],
+      "data_flow": [
+        {
+          "step": "1",
+          "description": "Client (web or mobile) sends an HTTP request to the API Gateway"
+        },
+        {
+          "step": "2",
+          "description": "API Gateway forwards the request to Auth Service for JWT validation"
+        },
+        {
+          "step": "3",
+          "description": "Validated request is routed to the target service (e.g., Appointment Service) based on the URL"
+        },
+        {
+          "step": "4",
+          "description": "Target service performs business logic, accesses PostgreSQL, and may publish events to RabbitMQ"
+        },
+        {
+          "step": "5",
+          "description": "If events are produced, Notification Service consumes them and sends email/SMS alerts"
+        },
+        {
+          "step": "6",
+          "description": "Service returns a JSON response; API Gateway forwards it back to the client"
+        }
+      ],
+      "tech_stack": {
+        "language": "Python 3.12",
+        "framework": "FastAPI 0.111+",
+        "database": "PostgreSQL 15 with pgcrypto extension",
+        "cache": "Redis 7.2",
+        "message_queue": "RabbitMQ 3.13",
+        "frontend": "React 18 with TypeScript"
+      },
+      "diagram_mermaid": "graph TD\n    Client[Client] --> APIGW[API Gateway]\n    APIGW --> Auth[Auth Service]\n    APIGW --> Patient[Patient Service]\n    APIGW --> Doctor[Doctor Service]\n    APIGW --> Appointment[Appointment Service]\n    APIGW --> Billing[Billing Service]\n    APIGW --> Notification[Notification Service]\n    Appointment --> RabbitMQ[RabbitMQ]\n    Notification --> EmailSMS[Email/SMS Provider]",
+      "deployment_strategy": "Docker containers built from multi\u2011stage Dockerfiles, deployed on AWS ECS with Fargate launch type. Services are defined as separate ECS tasks behind an Application Load Balancer. Auto\u2011scaling policies adjust task count based on CPU and request latency. Blue\u2011green deployments via AWS CodeDeploy ensure zero\u2011downtime releases. All resources reside in a private VPC with NAT gateways and VPC endpoints for S3 and Secrets Manager.",
+      "security_considerations": [
+        "All API endpoints require JWT authentication with role\u2011based claims",
+        "TLS 1.3 enforced for every inbound and outbound connection",
+        "AES\u2011256 encryption for data at rest; pgcrypto used for column\u2011level encryption of PHI",
+        "Secrets (DB passwords, JWT secret, third\u2011party API keys) stored in AWS Secrets Manager",
+        "OWASP Top\u201110 protections: input validation, rate limiting, CSRF tokens for state\u2011changing operations"
+      ],
+      "database_design": {
+        "engine": "PostgreSQL 15 with pgcrypto extension",
+        "tables": [
+          {
+            "name": "users",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "email",
+                "type": "VARCHAR(255)",
+                "constraints": "UNIQUE NOT NULL"
+              },
+              {
+                "name": "password_hash",
+                "type": "VARCHAR(255)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "role",
+                "type": "VARCHAR(50)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Authentication credentials and role information for all system users",
+            "relationships": []
+          },
+          {
+            "name": "patients",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "user_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES users(id)"
+              },
+              {
+                "name": "full_name",
+                "type": "VARCHAR(255)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "date_of_birth",
+                "type": "DATE",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "contact_number",
+                "type": "VARCHAR(20)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "address",
+                "type": "TEXT",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Core patient demographic data",
+            "relationships": [
+              "belongs_to -> users(id)"
+            ]
+          },
+          {
+            "name": "doctors",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "user_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES users(id)"
+              },
+              {
+                "name": "full_name",
+                "type": "VARCHAR(255)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "specialty",
+                "type": "VARCHAR(100)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "license_number",
+                "type": "VARCHAR(50)",
+                "constraints": "UNIQUE NOT NULL"
+              },
+              {
+                "name": "active",
+                "type": "BOOLEAN",
+                "constraints": "NOT NULL DEFAULT TRUE"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Doctor profile and credential data",
+            "relationships": [
+              "belongs_to -> users(id)"
+            ]
+          },
+          {
+            "name": "appointments",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "patient_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES patients(id)"
+              },
+              {
+                "name": "doctor_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES doctors(id)"
+              },
+              {
+                "name": "scheduled_start",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "scheduled_end",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "status",
+                "type": "VARCHAR(20)",
+                "constraints": "NOT NULL DEFAULT 'scheduled'"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Appointment booking records linking patients and doctors",
+            "relationships": [
+              "belongs_to -> patients(id)",
+              "belongs_to -> doctors(id)"
+            ]
+          },
+          {
+            "name": "bills",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "appointment_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES appointments(id)"
+              },
+              {
+                "name": "patient_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES patients(id)"
+              },
+              {
+                "name": "total_amount",
+                "type": "DECIMAL(10,2)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "insurance_coverage",
+                "type": "DECIMAL(10,2)",
+                "constraints": "NOT NULL DEFAULT 0"
+              },
+              {
+                "name": "patient_responsibility",
+                "type": "DECIMAL(10,2)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "paid",
+                "type": "BOOLEAN",
+                "constraints": "NOT NULL DEFAULT FALSE"
+              },
+              {
+                "name": "issued_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Financial invoice generated after an appointment",
+            "relationships": [
+              "belongs_to -> appointments(id)",
+              "belongs_to -> patients(id)"
+            ]
+          },
+          {
+            "name": "medicines",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "name",
+                "type": "VARCHAR(255)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "sku",
+                "type": "VARCHAR(100)",
+                "constraints": "UNIQUE NOT NULL"
+              },
+              {
+                "name": "quantity_in_stock",
+                "type": "INTEGER",
+                "constraints": "NOT NULL DEFAULT 0"
+              },
+              {
+                "name": "unit_price",
+                "type": "DECIMAL(10,2)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "updated_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Pharmacy inventory of medicines",
+            "relationships": []
+          },
+          {
+            "name": "lab_reports",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "patient_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES patients(id)"
+              },
+              {
+                "name": "appointment_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES appointments(id)"
+              },
+              {
+                "name": "report_url",
+                "type": "VARCHAR(512)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "uploaded_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Links to PDF lab reports associated with a patient and appointment",
+            "relationships": [
+              "belongs_to -> patients(id)",
+              "belongs_to -> appointments(id)"
+            ]
+          }
+        ],
+        "orm": "SQLAlchemy 2.0",
+        "migration_tool": "Alembic 1.13",
+        "caching_strategy": "Redis cache\u2011aside: cache frequently accessed lookup tables (e.g., doctors, medicines) for 5\u202fminutes; invalidate on write",
+        "sharding_strategy": null,
+        "backup_strategy": "Daily pg_dump to S3 with continuous WAL archiving for point\u2011in\u2011time recovery"
+      },
+      "api_spec": {
+        "protocol": "REST",
+        "base_url": "/api/v1",
+        "endpoints": [
+          {
+            "path": "/auth/login",
+            "method": "POST",
+            "description": "Authenticate user credentials and return JWT tokens",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": false,
+            "rate_limited": true
+          },
+          {
+            "path": "/patients",
+            "method": "POST",
+            "description": "Register a new patient (admin or self\u2011service)",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/patients/{patient_id}",
+            "method": "GET",
+            "description": "Retrieve patient profile and medical history",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/doctors",
+            "method": "POST",
+            "description": "Create a new doctor profile",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/appointments",
+            "method": "POST",
+            "description": "Book an appointment with a selected doctor",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/appointments/{appointment_id}",
+            "method": "DELETE",
+            "description": "Cancel an appointment up to 24\u202fhours before start time",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/billing/invoices",
+            "method": "POST",
+            "description": "Generate invoice for a completed appointment",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/notifications/test",
+            "method": "POST",
+            "description": "Send a test email/SMS notification",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": true
+          }
+        ],
+        "auth_method": "JWT with refresh tokens (access: 15\u202fmin, refresh: 7\u202fdays)",
+        "rate_limiting": "1000 requests/min per user; 200 requests/min for auth endpoints",
+        "versioning_strategy": "URL path versioning: /api/v1/, /api/v2/"
+      },
+      "folder_structure": {
+        "root": "hospital-management-system",
+        "entries": [
+          {
+            "name": "backend",
+            "type": "directory",
+            "children": [
+              {
+                "name": "app",
+                "type": "directory",
+                "children": [],
+                "description": "Application package with sub\u2011modules per service"
+              },
+              {
+                "name": "tests",
+                "type": "directory",
+                "children": [],
+                "description": "Unit and integration test suite"
+              },
+              {
+                "name": "Dockerfile",
+                "type": "file",
+                "children": [],
+                "description": "Docker image definition for backend"
+              },
+              {
+                "name": "requirements.txt",
+                "type": "file",
+                "children": [],
+                "description": "Python dependencies"
+              },
+              {
+                "name": "alembic",
+                "type": "directory",
+                "children": [],
+                "description": "Database migration scripts"
+              }
+            ],
+            "description": "Python FastAPI backend services"
+          },
+          {
+            "name": "frontend",
+            "type": "directory",
+            "children": [
+              {
+                "name": "admin-dashboard",
+                "type": "directory",
+                "children": [],
+                "description": "Admin UI source code"
+              },
+              {
+                "name": "doctor-dashboard",
+                "type": "directory",
+                "children": [],
+                "description": "Doctor UI source code"
+              },
+              {
+                "name": "patient-portal",
+                "type": "directory",
+                "children": [],
+                "description": "Patient UI source code"
+              },
+              {
+                "name": "public",
+                "type": "directory",
+                "children": [],
+                "description": "Static assets and index.html"
+              },
+              {
+                "name": "package.json",
+                "type": "file",
+                "children": [],
+                "description": "Node dependencies and scripts"
+              }
+            ],
+            "description": "React TypeScript client applications"
+          },
+          {
+            "name": "infrastructure",
+            "type": "directory",
+            "children": [
+              {
+                "name": "ecs",
+                "type": "directory",
+                "children": [],
+                "description": "ECS task definitions and service configs"
+              },
+              {
+                "name": "rds",
+                "type": "directory",
+                "children": [],
+                "description": "RDS instance and replica definitions"
+              },
+              {
+                "name": "vpc",
+                "type": "directory",
+                "children": [],
+                "description": "VPC, subnets, security groups"
+              },
+              {
+                "name": "ci-cd",
+                "type": "directory",
+                "children": [],
+                "description": "CodePipeline and CodeBuild specs"
+              }
+            ],
+            "description": "IaC for AWS resources"
+          },
+          {
+            "name": "docker-compose.yml",
+            "type": "file",
+            "children": [],
+            "description": "Local development orchestration"
+          }
+        ],
+        "description": "Monorepo containing backend, frontend, and infrastructure as code"
+      },
+      "scalability_notes": "Stateless FastAPI services run as ECS tasks behind an ALB; AWS Application Auto Scaling adjusts task count based on CPU and request latency. PostgreSQL uses read replicas for read\u2011heavy workloads and a writer instance for transactional consistency. Redis is deployed as an Elasticache cluster with automatic sharding. RabbitMQ is provisioned as a managed Amazon MQ broker with high availability across AZs.",
+      "monitoring_strategy": "Amazon CloudWatch for metrics and alarms, Grafana dashboards for custom visualizations, ELK stack (OpenSearch) for centralized log aggregation, Sentry for error tracking, and Datadog APM for distributed tracing across services."
+    },
+    "source_code": {
+      "root": "hospital-management",
+      "files": [
+        {
+          "path": ".env.example",
+          "content": "# Application\nAPP_NAME=Hospital Management System\nDEBUG=False\n\n# Database\nDATABASE_URL=postgresql+asyncpg://postgres:password@db:5432/hospital\n\n# JWT\nJWT_SECRET_KEY=your-secret-key\n\n# Redis\nREDIS_URL=redis://redis:6379/0",
+          "language": "text"
+        },
+        {
+          "path": "Dockerfile",
+          "content": "FROM python:3.12-slim\n\nWORKDIR /app\n\n# Install system dependencies\nRUN apt-get update && apt-get install -y build-essential libpq-dev && rm -rf /var/lib/apt/lists/*\n\n# Install python dependencies\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\n# Copy source code\nCOPY . .\n\n# Create non-root user\nRUN useradd -m appuser\nUSER appuser\n\nEXPOSE 8000\n\nCMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]",
+          "language": "dockerfile"
+        },
+        {
+          "path": "README.md",
+          "content": "# Hospital Management System\n\nA modular monolith built with FastAPI that provides core hospital functionalities:\n- Patient registration\n- Doctor management\n- Appointment booking\n- Role\u2011based authentication (admin, doctor, patient)\n\n## Tech Stack\n\n- **Language**: Python 3.12\n- **Framework**: FastAPI\n- **Database**: PostgreSQL 15 (asyncpg)\n- **Cache**: Redis\n- **Message Queue**: RabbitMQ (planned)\n- **Container**: Docker\n\n## Getting Started\n\n### Prerequisites\n\n- Docker & Docker Compose\n- PostgreSQL instance\n- Redis instance (optional for caching)\n\n### Environment Variables\n\nCopy `.env.example` to `.env` and adjust values.\n\n```bash\ncp .env.example .env\n```\n\n### Build & Run\n\n```bash\ndocker build -t hms .\ndocker run -d -p 8000:8000 --env-file .env hms\n```\n\nThe API will be available at `http://localhost:8000`.\n\n### API Docs\n\nFastAPI automatically generates interactive docs:\n\n- Swagger UI: `http://localhost:8000/docs`\n- ReDoc: `http://localhost:8000/redoc`\n\n## Project Structure\n\n```\nhospital-management/\n\u251c\u2500\u2500 app/\n\u2502   \u251c\u2500\u2500 main.py\n\u2502   \u251c\u2500\u2500 config.py\n\u2502   \u251c\u2500\u2500 db.py\n\u2502   \u251c\u2500\u2500 models/\n\u2502   \u251c\u2500\u2500 schemas/\n\u2502   \u251c\u2500\u2500 routers/\n\u2502   \u251c\u2500\u2500 services/\n\u2502   \u251c\u2500\u2500 utils/\n\u2502   \u2514\u2500\u2500 logging_config.py\n\u251c\u2500\u2500 requirements.txt\n\u251c\u2500\u2500 Dockerfile\n\u251c\u2500\u2500 .env.example\n\u2514\u2500\u2500 README.md\n```\n\n## Testing\n\n(Tests are not included in this minimal example but can be added with pytest.)\n\n## Security Considerations\n\n- Passwords are hashed with bcrypt.\n- JWT tokens are signed with a secret key.\n- Endpoints enforce role\u2011based access.\n- No hard\u2011coded secrets; all configurable via environment variables.\n\n## License\n\nMIT",
+          "language": "markdown"
+        },
+        {
+          "path": "app/__init__.py",
+          "content": "",
+          "language": "python"
+        },
+        {
+          "path": "app/config.py",
+          "content": "import os\nfrom pydantic import BaseSettings, Field, PostgresDsn, RedisDsn\n\nclass Settings(BaseSettings):\n    # Core\n    APP_NAME: str = \"Hospital Management System\"\n    DEBUG: bool = False\n\n    # Database\n    DATABASE_URL: PostgresDsn = Field(..., env=\"DATABASE_URL\")\n    # Example: postgresql+asyncpg://user:password@db:5432/hospital\n\n    # JWT\n    JWT_SECRET_KEY: str = Field(..., env=\"JWT_SECRET_KEY\")\n    JWT_ALGORITHM: str = \"HS256\"\n    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60\n\n    # Redis\n    REDIS_URL: RedisDsn = Field(default=\"redis://localhost:6379/0\", env=\"REDIS_URL\")\n\n    class Config:\n        env_file = \".env\"\n        env_file_encoding = \"utf-8\"\n\nsettings = Settings()",
+          "language": "python"
+        },
+        {
+          "path": "app/db.py",
+          "content": "from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession\nfrom sqlalchemy.orm import sessionmaker\nfrom app.config import settings\n\nasync_engine = create_async_engine(\n    settings.DATABASE_URL,\n    echo=False,\n    future=True,\n)\n\nasync_session = sessionmaker(\n    async_engine,\n    class_=AsyncSession,\n    expire_on_commit=False,\n)",
+          "language": "python"
+        },
+        {
+          "path": "app/exceptions.py",
+          "content": "from fastapi import HTTPException, status\n\nclass AppException(HTTPException):\n    def __init__(self, status_code: int = status.HTTP_400_BAD_REQUEST, detail: str = \"Application error\"):\n        super().__init__(status_code=status_code, detail=detail)",
+          "language": "python"
+        },
+        {
+          "path": "app/logging_config.py",
+          "content": "import logging\nimport sys\n\ndef configure_logging():\n    logging.basicConfig(\n        level=logging.INFO,\n        format=\"%(asctime)s | %(levelname)s | %(name)s | %(message)s\",\n        handlers=[logging.StreamHandler(sys.stdout)],\n    )",
+          "language": "python"
+        },
+        {
+          "path": "app/main.py",
+          "content": "import logging\n\nfrom fastapi import FastAPI\nfrom app.config import settings\nfrom app.db import async_engine, async_session\nfrom app.logging_config import configure_logging\nfrom app.routers import auth, patient, doctor, appointment\nfrom app.models import Base\n\napp = FastAPI(title=\"Hospital Management System\")\n\nconfigure_logging()\nlogger = logging.getLogger(__name__)\n\n@app.on_event(\"startup\")\nasync def on_startup():\n    # Create tables\n    async with async_engine.begin() as conn:\n        await conn.run_sync(Base.metadata.create_all)\n    logger.info(\"Database tables created\")\n\n# Include routers\napp.include_router(auth.router, prefix=\"/api/auth\", tags=[\"auth\"])\napp.include_router(patient.router, prefix=\"/api/patients\", tags=[\"patients\"])\napp.include_router(doctor.router, prefix=\"/api/doctors\", tags=[\"doctors\"])\napp.include_router(appointment.router, prefix=\"/api/appointments\", tags=[\"appointments\"])",
+          "language": "python"
+        },
+        {
+          "path": "app/models/__init__.py",
+          "content": "from sqlalchemy.orm import declarative_base\n\nBase = declarative_base()",
+          "language": "python"
+        },
+        {
+          "path": "app/models/appointment.py",
+          "content": "from sqlalchemy import Column, Integer, ForeignKey, DateTime, Enum, String\nfrom sqlalchemy.orm import relationship\nfrom app.models import Base\nimport enum\n\nclass AppointmentStatus(str, enum.Enum):\n    SCHEDULED = \"scheduled\"\n    COMPLETED = \"completed\"\n    CANCELED = \"canceled\"\n\nclass Appointment(Base):\n    __tablename__ = \"appointments\"\n\n    id = Column(Integer, primary_key=True, index=True)\n    patient_id = Column(Integer, ForeignKey(\"patients.id\"), nullable=False)\n    doctor_id = Column(Integer, ForeignKey(\"doctors.id\"), nullable=False)\n    start_time = Column(DateTime, nullable=False)\n    end_time = Column(DateTime, nullable=False)\n    status = Column(Enum(AppointmentStatus), default=AppointmentStatus.SCHEDULED, nullable=False)\n\n    patient = relationship(\"Patient\", backref=\"appointments\")\n    doctor = relationship(\"Doctor\", backref=\"appointments\")",
+          "language": "python"
+        },
+        {
+          "path": "app/models/doctor.py",
+          "content": "from sqlalchemy import Column, Integer, String, ForeignKey\nfrom sqlalchemy.orm import relationship\nfrom app.models import Base\nfrom .user import User\n\nclass Doctor(Base):\n    __tablename__ = \"doctors\"\n\n    id = Column(Integer, ForeignKey(\"users.id\"), primary_key=True)\n    full_name = Column(String, nullable=False)\n    specialty = Column(String, nullable=False)\n\n    user = relationship(\"User\", backref=\"doctor_profile\", uselist=False)",
+          "language": "python"
+        },
+        {
+          "path": "app/models/patient.py",
+          "content": "from sqlalchemy import Column, Integer, String, Date, Text, ForeignKey\nfrom sqlalchemy.orm import relationship\nfrom app.models import Base\nfrom .user import User\n\nclass Patient(Base):\n    __tablename__ = \"patients\"\n\n    id = Column(Integer, ForeignKey(\"users.id\"), primary_key=True)\n    full_name = Column(String, nullable=False)\n    date_of_birth = Column(Date, nullable=False)\n    medical_history = Column(Text, default=\"\")\n\n    user = relationship(\"User\", backref=\"patient_profile\", uselist=False)",
+          "language": "python"
+        },
+        {
+          "path": "app/models/user.py",
+          "content": "import enum\nfrom sqlalchemy import Column, Integer, String, Boolean, Enum\nfrom app.models import Base\n\nclass RoleEnum(str, enum.Enum):\n    ADMIN = \"admin\"\n    DOCTOR = \"doctor\"\n    PATIENT = \"patient\"\n\nclass User(Base):\n    __tablename__ = \"users\"\n\n    id = Column(Integer, primary_key=True, index=True)\n    email = Column(String, unique=True, index=True, nullable=False)\n    hashed_password = Column(String, nullable=False)\n    role = Column(Enum(RoleEnum), nullable=False)\n    is_active = Column(Boolean, default=True)",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/__init__.py",
+          "content": "",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/appointment.py",
+          "content": "from fastapi import APIRouter, Depends, HTTPException, status\nfrom app.schemas.appointment import AppointmentCreate, AppointmentRead\nfrom app.services.appointment import AppointmentService\nfrom app.utils.dependencies import get_appointment_service, get_current_active_user, RoleChecker\nfrom app.models.user import RoleEnum\n\nrouter = APIRouter()\n\n@router.post(\"/\", response_model=AppointmentRead, dependencies=[Depends(RoleChecker([RoleEnum.PATIENT]))])\nasync def create_appointment(\n    data: AppointmentCreate,\n    current_user=Depends(get_current_active_user),\n    service: AppointmentService = Depends(get_appointment_service),\n):\n    # Ensure patient can only create for themselves\n    return await service.create_appointment(patient_id=current_user.id, data=data)\n\n@router.get(\"/\", response_model=list[AppointmentRead])\nasync def list_appointments(\n    current_user=Depends(get_current_active_user),\n    service: AppointmentService = Depends(get_appointment_service),\n):\n    if current_user.role == RoleEnum.PATIENT:\n        return await service.get_by_patient(patient_id=current_user.id)\n    elif current_user.role == RoleEnum.DOCTOR:\n        return await service.get_by_doctor(doctor_id=current_user.id)\n    else:\n        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=\"Access denied\")",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/auth.py",
+          "content": "from fastapi import APIRouter, Depends, HTTPException, status\nfrom app.schemas.auth import UserCreate, UserLogin, Token\nfrom app.services.auth import AuthService\nfrom app.utils.dependencies import get_auth_service\n\nrouter = APIRouter()\n\n@router.post(\"/register\", response_model=Token)\nasync def register(user: UserCreate, auth_service: AuthService = Depends(get_auth_service)):\n    return await auth_service.register_user(user)\n\n@router.post(\"/login\", response_model=Token)\nasync def login(user: UserLogin, auth_service: AuthService = Depends(get_auth_service)):\n    return await auth_service.authenticate_user(user)",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/doctor.py",
+          "content": "from fastapi import APIRouter, Depends, HTTPException, status\nfrom app.schemas.doctor import DoctorCreate, DoctorRead\nfrom app.services.doctor import DoctorService\nfrom app.utils.dependencies import get_doctor_service, get_current_active_user, RoleChecker\nfrom app.models.user import RoleEnum\n\nrouter = APIRouter()\n\n@router.post(\"/\", response_model=DoctorRead, dependencies=[Depends(RoleChecker([RoleEnum.ADMIN]))])\nasync def create_doctor(data: DoctorCreate, service: DoctorService = Depends(get_doctor_service)):\n    return await service.create_doctor(data)\n\n@router.get(\"/me\", response_model=DoctorRead)\nasync def read_own_profile(\n    current_user=Depends(get_current_active_user),\n    service: DoctorService = Depends(get_doctor_service),\n):\n    if current_user.role != RoleEnum.DOCTOR:\n        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=\"Not a doctor\")\n    return await service.get_by_user_id(current_user.id)",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/patient.py",
+          "content": "from fastapi import APIRouter, Depends, HTTPException, status\nfrom app.schemas.patient import PatientCreate, PatientRead\nfrom app.services.patient import PatientService\nfrom app.utils.dependencies import get_patient_service, get_current_active_user, RoleChecker\nfrom app.models.user import RoleEnum\n\nrouter = APIRouter()\n\n@router.post(\"/\", response_model=PatientRead, dependencies=[Depends(RoleChecker([RoleEnum.ADMIN]))])\nasync def create_patient(data: PatientCreate, service: PatientService = Depends(get_patient_service)):\n    return await service.create_patient(data)\n\n@router.get(\"/me\", response_model=PatientRead)\nasync def read_own_profile(\n    current_user=Depends(get_current_active_user),\n    service: PatientService = Depends(get_patient_service),\n):\n    if current_user.role != RoleEnum.PATIENT:\n        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=\"Not a patient\")\n    return await service.get_by_user_id(current_user.id)",
+          "language": "python"
+        },
+        {
+          "path": "app/schemas/__init__.py",
+          "content": "",
+          "language": "python"
+        },
+        {
+          "path": "app/schemas/appointment.py",
+          "content": "from pydantic import BaseModel, Field\nfrom datetime import datetime\nfrom typing import Optional\n\nclass AppointmentCreate(BaseModel):\n    doctor_id: int\n    start_time: datetime\n    end_time: datetime\n\nclass AppointmentRead(BaseModel):\n    id: int\n    patient_id: int\n    doctor_id: int\n    start_time: datetime\n    end_time: datetime\n    status: str\n\n    class Config:\n        orm_mode = True",
+          "language": "python"
+        },
+        {
+          "path": "app/schemas/auth.py",
+          "content": "from pydantic import BaseModel, EmailStr\n\nclass Token(BaseModel):\n    access_token: str\n    token_type: str = \"bearer\"\n\nclass TokenData(BaseModel):\n    user_id: int | None = None\n    role: str | None = None\n\nclass UserCreate(BaseModel):\n    email: EmailStr\n    password: str\n    role: str\n\nclass UserLogin(BaseModel):\n    email: EmailStr\n    password: str",
+          "language": "python"
+        },
+        {
+          "path": "app/schemas/doctor.py",
+          "content": "from pydantic import BaseModel, EmailStr\n\nclass DoctorCreate(BaseModel):\n    email: EmailStr\n    password: str\n    full_name: str\n    specialty: str\n\nclass DoctorRead(BaseModel):\n    id: int\n    email: EmailStr\n    full_name: str\n    specialty: str\n\n    class Config:\n        orm_mode = True",
+          "language": "python"
+        },
+        {
+          "path": "app/schemas/patient.py",
+          "content": "from pydantic import BaseModel, EmailStr\nfrom datetime import date\n\nclass PatientCreate(BaseModel):\n    email: EmailStr\n    password: str\n    full_name: str\n    date_of_birth: date\n    medical_history: str | None = None\n\nclass PatientRead(BaseModel):\n    id: int\n    email: EmailStr\n    full_name: str\n    date_of_birth: date\n    medical_history: str | None = None\n\n    class Config:\n        orm_mode = True",
+          "language": "python"
+        },
+        {
+          "path": "app/services/__init__.py",
+          "content": "",
+          "language": "python"
+        },
+        {
+          "path": "app/services/appointment.py",
+          "content": "import logging\nfrom typing import List\n\nfrom fastapi import HTTPException, status\nfrom sqlalchemy import select\nfrom sqlalchemy.exc import IntegrityError\n\nfrom app.db import async_session\nfrom app.models.appointment import Appointment, AppointmentStatus\nfrom app.schemas.appointment import AppointmentCreate, AppointmentRead\n\nlogger = logging.getLogger(__name__)\n\nclass AppointmentService:\n    async def create_appointment(self, patient_id: int, data: AppointmentCreate) -> AppointmentRead:\n        async with async_session() as session:\n            appointment = Appointment(\n                patient_id=patient_id,\n                doctor_id=data.doctor_id,\n                start_time=data.start_time,\n                end_time=data.end_time,\n                status=AppointmentStatus.SCHEDULED,\n            )\n            session.add(appointment)\n            try:\n                await session.commit()\n                await session.refresh(appointment)\n                return AppointmentRead.from_orm(appointment)\n            except IntegrityError:\n                await session.rollback()\n                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=\"Failed to create appointment\")\n\n    async def get_by_patient(self, patient_id: int) -> List[AppointmentRead]:\n        async with async_session() as session:\n            result = await session.execute(\n                select(Appointment).where(Appointment.patient_id == patient_id)\n            )\n            appointments = result.scalars().all()\n            return [AppointmentRead.from_orm(a) for a in appointments]\n\n    async def get_by_doctor(self, doctor_id: int) -> List[AppointmentRead]:\n        async with async_session() as session:\n            result = await session.execute(\n                select(Appointment).where(Appointment.doctor_id == doctor_id)\n            )\n            appointments = result.scalars().all()\n            return [AppointmentRead.from_orm(a) for a in appointments]",
+          "language": "python"
+        },
+        {
+          "path": "app/services/auth.py",
+          "content": "import logging\nfrom datetime import datetime, timedelta\nfrom typing import Optional\n\nfrom fastapi import HTTPException, status\nfrom jose import JWTError, jwt\nfrom passlib.context import CryptContext\nfrom sqlalchemy import select\n\nfrom app.config import settings\nfrom app.db import async_session\nfrom app.models.user import User, RoleEnum\nfrom app.schemas.auth import UserCreate, UserLogin, Token\n\nlogger = logging.getLogger(__name__)\n\npwd_context = CryptContext(schemes=[\"bcrypt\"], deprecated=\"auto\")\n\nclass AuthService:\n    def __init__(self):\n        self._pwd_context = pwd_context\n\n    def verify_password(self, plain_password: str, hashed_password: str) -> bool:\n        return self._pwd_context.verify(plain_password, hashed_password)\n\n    def get_password_hash(self, password: str) -> str:\n        return self._pwd_context.hash(password)\n\n    async def _get_user_by_email(self, email: str) -> Optional[User]:\n        async with async_session() as session:\n            result = await session.execute(\n                select(User).where(User.email == email)\n            )\n            return result.scalar_one_or_none()\n\n    async def register_user(self, data: UserCreate) -> Token:\n        async with async_session() as session:\n            existing = await session.execute(\n                select(User).where(User.email == data.email)\n            )\n            if existing.scalar_one_or_none():\n                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=\"Email already registered\")\n            user = User(\n                email=data.email,\n                hashed_password=self.get_password_hash(data.password),\n                role=RoleEnum(data.role),\n                is_active=True,\n            )\n            session.add(user)\n            await session.commit()\n            await session.refresh(user)\n            access_token = self._create_access_token({\"sub\": str(user.id), \"role\": user.role.value})\n            return Token(access_token=access_token)\n\n    async def authenticate_user(self, data: UserLogin) -> Token:\n        async with async_session() as session:\n            result = await session.execute(\n                select(User).where(User.email == data.email)\n            )\n            user = result.scalar_one_or_none()\n            if not user or not self.verify_password(data.password, user.hashed_password):\n                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=\"Invalid credentials\")\n            access_token = self._create_access_token({\"sub\": str(user.id), \"role\": user.role.value})\n            return Token(access_token=access_token)\n\n    def _create_access_token(self, data: dict) -> str:\n        to_encode = data.copy()\n        expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)\n        to_encode.update({\"exp\": expire})\n        encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)\n        return encoded_jwt",
+          "language": "python"
+        },
+        {
+          "path": "app/services/doctor.py",
+          "content": "import logging\nfrom fastapi import HTTPException, status\nfrom sqlalchemy import select\nfrom sqlalchemy.exc import IntegrityError\n\nfrom app.db import async_session\nfrom app.models.user import User, RoleEnum\nfrom app.models.doctor import Doctor\nfrom app.schemas.doctor import DoctorCreate, DoctorRead\n\nlogger = logging.getLogger(__name__)\n\nclass DoctorService:\n    async def create_doctor(self, data: DoctorCreate) -> DoctorRead:\n        async with async_session() as session:\n            user = User(\n                email=data.email,\n                hashed_password=self._hash_password(data.password),\n                role=RoleEnum.DOCTOR,\n                is_active=True,\n            )\n            session.add(user)\n            await session.flush()\n            doctor = Doctor(\n                id=user.id,\n                full_name=data.full_name,\n                specialty=data.specialty,\n            )\n            session.add(doctor)\n            try:\n                await session.commit()\n                await session.refresh(doctor)\n                return DoctorRead(\n                    id=doctor.id,\n                    email=user.email,\n                    full_name=doctor.full_name,\n                    specialty=doctor.specialty,\n                )\n            except IntegrityError:\n                await session.rollback()\n                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=\"Doctor creation failed\")\n\n    def _hash_password(self, password: str) -> str:\n        from passlib.context import CryptContext\n\n        pwd_context = CryptContext(schemes=[\"bcrypt\"], deprecated=\"auto\")\n        return pwd_context.hash(password)\n\n    async def get_by_user_id(self, user_id: int) -> DoctorRead:\n        async with async_session() as session:\n            result = await session.execute(\n                select(Doctor, User).join(User, Doctor.id == User.id).where(Doctor.id == user_id)\n            )\n            doctor_user = result.first()\n            if not doctor_user:\n                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=\"Doctor not found\")\n            doctor, user = doctor_user\n            return DoctorRead(\n                id=doctor.id,\n                email=user.email,\n                full_name=doctor.full_name,\n                specialty=doctor.specialty,\n            )",
+          "language": "python"
+        },
+        {
+          "path": "app/services/patient.py",
+          "content": "import logging\nfrom typing import Optional\n\nfrom fastapi import HTTPException, status\nfrom sqlalchemy import select\nfrom sqlalchemy.exc import IntegrityError\n\nfrom app.db import async_session\nfrom app.models.user import User, RoleEnum\nfrom app.models.patient import Patient\nfrom app.schemas.patient import PatientCreate, PatientRead\n\nlogger = logging.getLogger(__name__)\n\nclass PatientService:\n    async def create_patient(self, data: PatientCreate) -> PatientRead:\n        async with async_session() as session:\n            # Create user first\n            user = User(\n                email=data.email,\n                hashed_password=self._hash_password(data.password),\n                role=RoleEnum.PATIENT,\n                is_active=True,\n            )\n            session.add(user)\n            await session.flush()  # get user.id\n            patient = Patient(\n                id=user.id,\n                full_name=data.full_name,\n                date_of_birth=data.date_of_birth,\n                medical_history=data.medical_history or \"\",\n            )\n            session.add(patient)\n            try:\n                await session.commit()\n                await session.refresh(patient)\n                return PatientRead(\n                    id=patient.id,\n                    email=user.email,\n                    full_name=patient.full_name,\n                    date_of_birth=patient.date_of_birth,\n                    medical_history=patient.medical_history,\n                )\n            except IntegrityError:\n                await session.rollback()\n                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=\"Patient creation failed\")\n\n    def _hash_password(self, password: str) -> str:\n        from passlib.context import CryptContext\n\n        pwd_context = CryptContext(schemes=[\"bcrypt\"], deprecated=\"auto\")\n        return pwd_context.hash(password)\n\n    async def get_by_user_id(self, user_id: int) -> PatientRead:\n        async with async_session() as session:\n            result = await session.execute(\n                select(Patient, User).join(User, Patient.id == User.id).where(Patient.id == user_id)\n            )\n            patient_user = result.first()\n            if not patient_user:\n                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=\"Patient not found\")\n            patient, user = patient_user\n            return PatientRead(\n                id=patient.id,\n                email=user.email,\n                full_name=patient.full_name,\n                date_of_birth=patient.date_of_birth,\n                medical_history=patient.medical_history,\n            )",
+          "language": "python"
+        },
+        {
+          "path": "app/utils/dependencies.py",
+          "content": "import logging\nfrom fastapi import Depends, HTTPException, status\nfrom fastapi.security import OAuth2PasswordBearer\nfrom sqlalchemy import select\n\nfrom app.config import settings\nfrom app.db import async_session\nfrom app.models.user import User, RoleEnum\nfrom app.utils.security import decode_access_token\n\nlogger = logging.getLogger(__name__)\n\noauth2_scheme = OAuth2PasswordBearer(tokenUrl=\"/api/auth/login\")\n\nasync def get_current_user(token: str = Depends(auth2_scheme)) -> User:\n    credentials_exception = HTTPException(\n        status_code=status.HTTP_401_UNAUTHORIZED,\n        detail=\"Could not validate credentials\",\n        headers={\"WWW-Authenticate\": \"Bearer\"},\n    )\n    try:\n        payload = decode_access_token(token)\n        user_id: str = payload.get(\"sub\")\n        if user_id is None:\n            raise credentials_exception\n        role: str = payload.get(\"role\")\n    except Exception:\n        raise credentials_exception\n    async with async_session() as session:\n        result = await session.execute(select(User).where(User.id == int(user_id)))\n        user = result.scalar_one_or_none()\n        if user is None:\n            raise credentials_exception\n        return user\n\nasync def get_current_active_user(current_user: User = Depends(get_current_user)) -> User:\n    if not current_user.is_active:\n        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=\"Inactive user\")\n    return current_user\n\nclass RoleChecker:\n    def __init__(self, allowed_roles: list[RoleEnum]):\n        self.allowed_roles = allowed_roles\n\n    async def __call__(self, current_user: User = Depends(get_current_user)):\n        if current_user.role not in self.allowed_roles:\n            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=\"Operation not permitted\")\n        return True\n\n# Dependency factories for services\ndef get_auth_service():\n    from app.services.auth import AuthService\n\n    return AuthService()\n\ndef get_patient_service():\n    from app.services.patient import PatientService\n\n    return PatientService()\n\ndef get_doctor_service():\n    from app.services.doctor import DoctorService\n\n    return DoctorService()\n\ndef get_appointment_service():\n    from app.services.appointment import AppointmentService\n\n    return AppointmentService()",
+          "language": "python"
+        },
+        {
+          "path": "app/utils/security.py",
+          "content": "import logging\nfrom datetime import datetime, timedelta\nfrom typing import Optional\n\nfrom jose import JWTError, jwt\nfrom passlib.context import CryptContext\n\nfrom app.config import settings\n\nlogger = logging.getLogger(__name__)\n\npwd_context = CryptContext(schemes=[\"bcrypt\"], deprecated=\"auto\")\n\ndef verify_password(plain_password: str, hashed_password: str) -> bool:\n    return pwd_context.verify(plain_password, hashed_password)\n\ndef get_password_hash(password: str) -> str:\n    return pwd_context.hash(password)\n\ndef create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:\n    to_encode = data.copy()\n    if expires_delta:\n        expire = datetime.utcnow() + expires_delta\n    else:\n        expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)\n    to_encode.update({\"exp\": expire})\n    encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)\n    return encoded_jwt\n\ndef decode_access_token(token: str) -> dict:\n    try:\n        payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])\n        return payload\n    except JWTError as e:\n        logger.error(\"JWT decode error: %s\", e)\n        raise",
+          "language": "python"
+        },
+        {
+          "path": "requirements.txt",
+          "content": "fastapi==0.111.0\nuvicorn[standard]==0.30.1\nSQLAlchemy==2.0.30\nasyncpg==0.29.0\npython-jose[cryptography]==3.3.0\npasslib[bcrypt]==1.7.4\npydantic==2.7.1\npython-dotenv==1.0.1\nredis==5.0.3\naio-pika==9.2.0",
+          "language": "text"
+        }
+      ],
+      "dependency_files": []
+    },
+    "test_suite": null,
+    "documentation": null,
+    "review_report": {
+      "summary": "The codebase provides a solid foundation with async FastAPI endpoints, proper password hashing, and clear separation of concerns. However, there are critical issues such as an incorrect async database URL, missing authorization checks in appointment creation, and role logic that prevents doctors from creating their profiles. Additional security hardening and validation are needed.",
+      "overall_score": 5.7,
+      "comments": [
+        {
+          "file_path": "app/core/config.py",
+          "line_start": 19,
+          "line_end": 22,
+          "severity": "critical",
+          "message": "DATABASE_URL uses the synchronous psycopg2 driver, but the application creates an async engine with create_async_engine. This will cause runtime errors when connecting to the database.",
+          "suggestion": "Change the URL to use an async driver, e.g., `postgresql+asyncpg://`."
+        },
+        {
+          "file_path": "app/api/appointments.py",
+          "line_start": 12,
+          "line_end": 20,
+          "severity": "critical",
+          "message": "create_appointment trusts the client\u2011provided patient_id and doctor_id, allowing a user to create appointments for any patient or doctor, leading to privilege escalation.",
+          "suggestion": "Replace the incoming patient_id with `current_user.id` (or verify that the user is the patient) and validate that the referenced doctor exists and is allowed."
+        },
+        {
+          "file_path": "app/api/appointments.py",
+          "line_start": 12,
+          "line_end": 20,
+          "severity": "warning",
+          "message": "No validation is performed to ensure the doctor_id refers to an existing doctor or that the appointment time does not conflict with other appointments.",
+          "suggestion": "Query the Doctor table to confirm existence and add a check for overlapping appointments; return a 400 error if validation fails."
+        },
+        {
+          "file_path": "app/api/deps.py",
+          "line_start": 19,
+          "line_end": 31,
+          "severity": "warning",
+          "message": "get_current_user does not verify that the retrieved user is active (`is_active` flag). Inactive accounts could still obtain a valid token.",
+          "suggestion": "Add a check `if not user.is_active: raise credentials_exception` after fetching the user."
+        },
+        {
+          "file_path": "app/api/doctors.py",
+          "line_start": 13,
+          "line_end": 18,
+          "severity": "warning",
+          "message": "create_doctor requires `current_user.is_doctor` to be true, but a user cannot become a doctor without first having a Doctor profile, creating a chicken\u2011egg problem.",
+          "suggestion": "Allow any authenticated user to create a Doctor profile (or provide a separate admin endpoint) and set `is_doctor = True` after successful creation."
+        },
+        {
+          "file_path": "Dockerfile",
+          "line_start": 1,
+          "line_end": 12,
+          "severity": "warning",
+          "message": "The container runs as the root user, which is a security risk.",
+          "suggestion": "Add a non\u2011root user (e.g., `RUN useradd -m appuser && USER appuser`) before copying the application code."
+        },
+        {
+          "file_path": "app/db/session.py",
+          "line_start": 7,
+          "line_end": 9,
+          "severity": "info",
+          "message": "Engine is created with `echo=True`, which logs all SQL statements and may expose sensitive data in production logs.",
+          "suggestion": "Set `echo=False` for production or control it via an environment variable."
+        },
+        {
+          "file_path": "tests/test_auth.py",
+          "line_start": 13,
+          "line_end": 23,
+          "severity": "warning",
+          "message": "The test reuses a static email address; if the test database is not cleared between runs, the registration will fail due to duplicate email.",
+          "suggestion": "Generate a unique email per test run (e.g., using uuid4) or clean the database before the test."
+        },
+        {
+          "file_path": "app/api/appointments.py",
+          "line_start": 24,
+          "line_end": 30,
+          "severity": "info",
+          "message": "list_appointments returns all matching rows without pagination, which can lead to performance issues with large datasets.",
+          "suggestion": "Implement limit/offset parameters or cursor\u2011based pagination."
+        }
+      ],
+      "strengths": [
+        "Uses async SQLAlchemy with FastAPI, enabling high concurrency.",
+        "Passwords are securely hashed with bcrypt via passlib.",
+        "Clear modular router structure and Pydantic schemas improve readability and maintainability."
+      ],
+      "weaknesses": [
+        "Incorrect async database URL prevents the application from connecting to PostgreSQL.",
+        "Missing authorization/validation in appointment creation allows privilege escalation.",
+        "Role\u2011based logic in doctor creation creates a chicken\u2011egg scenario and lacks flexibility."
+      ],
+      "security_concerns": [
+        "Improper database driver leads to runtime failures and potential exposure of stack traces.",
+        "Appointment endpoint trusts client\u2011provided IDs, enabling unauthorized data manipulation.",
+        "Container runs as root and engine echo logs all SQL, increasing attack surface."
+      ]
+    },
+    "start_time": "2026-07-15T15:52:32.496507+00:00",
+    "end_time": null,
+    "revision": 6,
+    "review_attempts": 1,
+    "max_review_attempts": 3,
+    "resume_mode": false,
+    "completed_steps": [
+      "development"
+    ],
+    "pending_steps": [
+      "requirements",
+      "architecture",
+      "development",
+      "code_review",
+      "testing",
+      "documentation"
+    ]
+  },
+  "token_usage": [
+    {
+      "agent": "developer",
+      "prompt_tokens": 1062,
+      "completion_tokens": 14415,
+      "total_tokens": 15477
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

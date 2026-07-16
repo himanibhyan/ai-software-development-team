@@ -122,8 +122,12 @@ def validate_artifact(
         files = artifact_data.get("files", [])
         if not files:
             errors.append("No files generated")
-        elif not any("main" in f.get("path", "") for f in files):
-            errors.append("No main entry point found")
+        else:
+            file_paths = {f.get("path", "") for f in files}
+            entry_names = {"main.py", "manage.py", "index.py", "app.py", "server.py", "cli.py"}
+            file_names = {f.rsplit("/", 1)[-1] for f in file_paths}
+            if not entry_names & file_names:
+                errors.append("No main entry point found (expected one of: main.py, app.py, server.py at any level)")
 
     elif agent_type == AgentType.TESTER.value:
         test_cases = artifact_data.get("test_cases", [])

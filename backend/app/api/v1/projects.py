@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+import io
+import zipfile
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import verify_auth
 from app.config import settings
 from app.core.logging import get_logger
+from app.core.project_validation import validate_project_tree
 from app.db.repositories.project_repo import ProjectRepository
 from app.db.session import get_db_session
 from app.models.domain.enums import ProjectStatus
@@ -261,6 +265,118 @@ async def get_project_status(
         "completed_at": project.completed_at.isoformat() if project.completed_at else None,
     }
 
+@router.get("/{project_id}/validate")
+async def validate_project(
+    project_id: UUID,
+    session: AsyncSession = Depends(get_db_session),
+) -> dict:
+    """Validate the generated project tree for internal consistency."""
+    project_repo = ProjectRepository(session)
+    project = await project_repo.get_with_artifacts(project_id)
+
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Project {project_id} not found",
+        )
+
+    source_code = None
+    for artifact in project.artifacts:
+        if artifact.artifact_type == "source_code":
+            source_code = artifact.content
+            break
+
+    if not source_code:
+        return {
+            "project_id": str(project_id),
+            "status": project.status.value if hasattr(project.status, "value") else project.status,
+            "validation": None,
+            "message": "Source code not yet generated. The project may still be generating.",
+        }
+
+    validation = validate_project_tree(source_code)
+    return {
+        "project_id": str(project_id),
+        "status": project.status.value if hasattr(project.status, "value") else project.status,
+        "validation": validation.dict(),
+    }
+
+
+@router.get("/{project_id}/download")
+async def download_project(
+    project_id: UUID,
+    session: AsyncSession = Depends(get_db_session),
+) -> Response:
+    """Download generated project files as a ZIP archive.
+
+    Reconstructs the project from the stored ProjectTree and returns
+    a ZIP file that preserves the original folder structure.
+    """
+    project_repo = ProjectRepository(session)
+    project = await project_repo.get_with_artifacts(project_id)
+
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Project {project_id} not found",
+        )
+
+    source_code = None
+    for artifact in project.artifacts:
+        if artifact.artifact_type == "source_code":
+            source_code = artifact.content
+            break
+
+    if not source_code:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No source code artifacts found. The project may still be generating.",
+        )
+
+    files = source_code.get("files", [])
+    if not files:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No generated files found in the source code artifact.",
+        )
+
+    # ── Validate project tree before export ────────────────
+    validation = validate_project_tree(source_code)
+    if not validation.passed:
+        error_messages = [
+            f.dict() for f in validation.findings
+            if f.severity.value == "error"
+        ]
+        logger.warning(
+            "export_validation_failed",
+            project_id=str(project_id),
+            errors=error_messages,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "message": "Project validation failed. The generated project has internal inconsistencies.",
+                "validation": validation.dict(),
+            },
+        )
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for entry in files:
+            file_path = entry.get("path", "unknown")
+            file_content = entry.get("content", "")
+            zf.writestr(file_path, file_content)
+
+    buf.seek(0)
+
+    safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in project.idea[:50].strip().lower())
+    filename = f"{safe_name}.zip"
+
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 @router.post("/{project_id}/export")
 async def export_project(

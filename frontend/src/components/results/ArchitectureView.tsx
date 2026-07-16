@@ -39,9 +39,9 @@ export function ArchitectureView({ data }: ArchitectureViewProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold">{arch.title ?? 'Architecture'}</h2>
+        <h2 className="text-xl font-bold text-foreground">{arch.title ?? 'Architecture'}</h2>
         {arch.architecture_pattern && (
           <p className="text-sm text-muted-foreground mt-1">
             Pattern: {arch.architecture_pattern}
@@ -51,8 +51,8 @@ export function ArchitectureView({ data }: ArchitectureViewProps) {
 
       {arch.overview && (
         <section>
-          <h3 className="font-semibold mb-1">Overview</h3>
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">Overview</h3>
+          <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
             {arch.overview}
           </p>
         </section>
@@ -60,37 +60,38 @@ export function ArchitectureView({ data }: ArchitectureViewProps) {
 
       {arch.components && arch.components.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-2">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-3">
             Components ({arch.components.length})
           </h3>
-          <div className="grid gap-3">
+          <div className="space-y-3">
             {arch.components.map((c, i) => (
-              <div key={i} className="border rounded-lg p-4">
+              <div key={i} className="panel rounded-lg p-4">
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-medium">{c.name}</h4>
+                  <h4 className="text-sm font-medium text-foreground">{c.name}</h4>
                   {c.technology && (
-                    <span className="text-xs bg-muted px-2 py-0.5 rounded">
+                    <span className="text-xs bg-muted/50 text-muted-foreground px-2 py-0.5 rounded">
                       {c.technology}
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground mb-2">
+                <p className="text-sm text-foreground/70 leading-relaxed mb-2">
                   {c.description}
                 </p>
                 {c.responsibilities && c.responsibilities.length > 0 && (
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-1">
-                      Responsibilities:
-                    </p>
-                    <ul className="list-disc list-inside text-xs text-muted-foreground space-y-0.5">
+                    <p className="text-xs text-muted-foreground font-medium mb-1">Responsibilities</p>
+                    <ul className="space-y-0.5">
                       {c.responsibilities.map((r, j) => (
-                        <li key={j}>{r}</li>
+                        <li key={j} className="text-xs text-foreground/60 flex items-start gap-1.5">
+                          <span className="text-primary mt-0.5">—</span>
+                          {r}
+                        </li>
                       ))}
                     </ul>
                   </div>
                 )}
                 {c.dependencies && c.dependencies.length > 0 && (
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-2">
                     Dependencies: {c.dependencies.join(', ')}
                   </p>
                 )}
@@ -102,20 +103,20 @@ export function ArchitectureView({ data }: ArchitectureViewProps) {
 
       {arch.tech_stack && Object.keys(arch.tech_stack).length > 0 && (
         <section>
-          <h3 className="font-semibold mb-2">Tech Stack</h3>
-          <div className="border rounded-lg overflow-hidden">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-3">Tech Stack</h3>
+          <div className="border border-border rounded-lg overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-muted">
-                  <th className="text-left p-2 font-medium">Category</th>
-                  <th className="text-left p-2 font-medium">Choice</th>
+                <tr className="bg-muted/50">
+                  <th className="text-left p-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">Category</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">Choice</th>
                 </tr>
               </thead>
               <tbody>
                 {Object.entries(arch.tech_stack).map(([k, v]) => (
-                  <tr key={k} className="border-t">
-                    <td className="p-2 capitalize">{k}</td>
-                    <td className="p-2 font-mono text-xs">{v}</td>
+                  <tr key={k} className="border-t border-border">
+                    <td className="p-3 capitalize text-foreground/80">{k}</td>
+                    <td className="p-3 font-mono text-xs text-muted-foreground">{v}</td>
                   </tr>
                 ))}
               </tbody>
@@ -126,8 +127,8 @@ export function ArchitectureView({ data }: ArchitectureViewProps) {
 
       {arch.deployment_strategy && (
         <section>
-          <h3 className="font-semibold mb-1">Deployment Strategy</h3>
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">Deployment Strategy</h3>
+          <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
             {arch.deployment_strategy}
           </p>
         </section>
@@ -135,10 +136,13 @@ export function ArchitectureView({ data }: ArchitectureViewProps) {
 
       {arch.security_considerations && arch.security_considerations.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-1">Security Considerations</h3>
-          <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">Security Considerations</h3>
+          <ul className="space-y-1">
             {arch.security_considerations.map((s, i) => (
-              <li key={i}>{s}</li>
+              <li key={i} className="text-sm text-foreground/80 flex items-start gap-2">
+                <span className="text-primary mt-1.5 shrink-0">—</span>
+                {s}
+              </li>
             ))}
           </ul>
         </section>
@@ -146,8 +150,8 @@ export function ArchitectureView({ data }: ArchitectureViewProps) {
 
       {arch.folder_structure?.entries && (
         <section>
-          <h3 className="font-semibold mb-1">Folder Structure</h3>
-          <pre className="text-xs bg-muted p-4 rounded-lg overflow-x-auto">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">Folder Structure</h3>
+          <pre className="text-xs bg-[#0a0a0a] p-4 rounded-lg border border-border overflow-x-auto leading-relaxed text-foreground/80">
             {renderFolderTree(arch.folder_structure.root ?? 'root', arch.folder_structure.entries, '')}
           </pre>
         </section>
@@ -163,7 +167,7 @@ function renderFolderTree(
 ): string {
   let result = '';
   for (const e of entries) {
-    const icon = e.type === 'directory' ? '📁' : '📄';
+    const icon = e.type === 'directory' ? '▸' : '·';
     result += `${indent}${icon} ${e.name}${e.description ? `  # ${e.description}` : ''}\n`;
     if (e.type === 'directory' && e.children) {
       result += renderFolderTree('', e.children, indent + '  ');

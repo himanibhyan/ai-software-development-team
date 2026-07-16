@@ -123,12 +123,12 @@ export type AgentType =
   | 'orchestrator';
 
 export const AGENT_LABELS: Record<AgentType, string> = {
-  requirements: 'Requirements Analyst',
-  architect: 'Software Architect',
+  requirements: 'Planner',
+  architect: 'Architect',
   developer: 'Developer',
-  tester: 'QA Tester',
-  code_review: 'Code Reviewer',
-  documentation: 'Technical Writer',
+  tester: 'QA',
+  code_review: 'Security',
+  documentation: 'Documentation',
   orchestrator: 'Orchestrator',
 };
 
@@ -161,10 +161,10 @@ export const AGENT_TO_FIELD: Record<AgentType, keyof ProjectDetailResponse> = {
 };
 
 export const AGENT_WORKFLOW_LABELS: Record<string, string> = {
-  requirements: 'Requirements Analyst',
+  requirements: 'Planner',
   architect: 'Architect',
   developer: 'Developer',
-  code_review: 'Code Reviewer',
-  tester: 'Tester',
-  documentation: 'Documentation Generator',
+  code_review: 'Security',
+  tester: 'QA',
+  documentation: 'Documentation',
 };

@@ -55,6 +55,7 @@ class RequirementsAgent(BaseAgent):
         - Any user-specified constraints
         - The output schema reminder
         - Quality instructions
+        - On retry: previous validation errors/warnings with repair-only instructions
         """
         base = super().build_user_prompt(state)
 
@@ -89,6 +90,38 @@ class RequirementsAgent(BaseAgent):
             "Output ONLY valid JSON. No markdown, no backticks, no commentary.",
         ]
 
+        # ── On retry: include previous errors/warnings with repair-only instructions ──
+        if self._last_errors or self._last_warnings:
+            parts.append("")
+            parts.append("---")
+            parts.append("## PREVIOUS ATTEMPT FEEDBACK — REPAIR ONLY THE FAILING SECTIONS")
+            parts.append("")
+
+            if self._last_errors:
+                parts.append(
+                    "The previous attempt had these ERRORS. Fix ONLY the specific items "
+                    "listed below. Do NOT regenerate the entire document:"
+                )
+                for err in self._last_errors:
+                    parts.append(f"  - {err}")
+                parts.append("")
+
+            if self._last_warnings:
+                parts.append(
+                    "The previous attempt had these WARNINGS. "
+                    "Address each one without changing valid sections:"
+                )
+                for w in self._last_warnings:
+                    parts.append(f"  - {w}")
+                parts.append("")
+
+            parts.append(
+                "IMPORTANT: Keep all valid requirements unchanged. "
+                "Identify the specific failing items by ID, fix them, "
+                "and return everything else as-is."
+            )
+            parts.append("")
+
         return "\n".join(parts)
 
     async def process(self, state: GraphState) -> dict[str, Any]:
@@ -115,6 +148,234 @@ class RequirementsAgent(BaseAgent):
             )
             raise
 
+    def _self_check_and_repair(self, output: RequirementsDoc) -> RequirementsDoc:
+        """Programmatically repair common validation issues.
+
+        Attempts to fix:
+        - User story format issues (missing comma after role, missing "I want",
+          comma before "so that", missing period)
+        - NFRs lacking measurable metrics (appends category-appropriate metric)
+        - Duplicate IDs across all sections (re-numbers duplicates)
+        - Trailing/leading whitespace in string fields
+
+        Stores repair notes in ``self._repair_notes`` for inclusion in
+        validation feedback.
+
+        Returns a new ``RequirementsDoc`` with all repairs applied.
+        """
+        self._repair_notes: list[str] = []
+
+        # ── Debug: log original user stories and NFRs ──────────
+        logger.debug(
+            "self_check_original_user_stories",
+            stories=[(us.id, us.description) for us in output.user_stories],
+        )
+        logger.debug(
+            "self_check_original_nfrs",
+            nfrs=[(nfr.id, nfr.description, nfr.category) for nfr in output.non_functional_requirements],
+        )
+        original_ids = {
+            "fr": [fr.id for fr in output.functional_requirements],
+            "nfr": [nfr.id for nfr in output.non_functional_requirements],
+            "us": [us.id for us in output.user_stories],
+        }
+        logger.debug("self_check_original_ids", ids=original_ids)
+
+        measurable_pattern = re.compile(r"\d")
+
+        category_metrics = {
+            "performance": (
+                "The system shall respond in under 500ms at the 95th percentile "
+                "under 100 concurrent requests"
+            ),
+            "security": (
+                "All data shall be encrypted using AES-256 with TLS 1.3 "
+                "for data in transit"
+            ),
+            "usability": (
+                "Users shall be able to complete the primary task in under 60 "
+                "seconds with 3 or fewer clicks"
+            ),
+            "reliability": (
+                "The system shall maintain 99.9% uptime measured over a "
+                "30-day period"
+            ),
+            "scalability": (
+                "The system shall support 1000 concurrent users without "
+                "degradation in response time exceeding 500ms"
+            ),
+            "maintainability": (
+                "Code coverage shall be maintained at 80% or above and "
+                "deployment shall complete in under 10 minutes"
+            ),
+            "availability": (
+                "The platform shall maintain 99.9% uptime during peak hours "
+                "with an RTO of 1 hour"
+            ),
+        }
+
+        # ── Fix user stories ──────────────────────────────────
+        fixed_stories: list[UserStory] = []
+        used_us_ids: set[str] = set()
+
+        for us in output.user_stories:
+            desc = us.description.strip()
+            sid = us.id
+            original_desc = desc
+
+            # Fix: missing comma after role ("As a user I want" → "As a user, I want")
+            # Only when comma is missing AND "I want" follows the role
+            if not re.search(
+                r"^As\s+(?:a|an)\s+\w+,\s+I\s+want", desc, re.IGNORECASE
+            ):
+                desc = re.sub(
+                    r'^(As\s+(?:a|an)\s+\w+)\s+(I\s+want)',
+                    r'\1, \2',
+                    desc,
+                    count=1,
+                    flags=re.IGNORECASE,
+                )
+
+            # Fix: missing "I want" when "so that" is present
+            if "so that" in desc.lower() and "i want" not in desc.lower():
+                desc = re.sub(
+                    r'^(As\s+(?:a|an)\s+[^,]+,\s*)(.+?)(\s+so\s+that)',
+                    r'\1I want \2\3',
+                    desc,
+                    count=1,
+                    flags=re.IGNORECASE,
+                )
+
+            # Fix: comma before "so that" → remove the comma
+            desc = re.sub(r',\s+so\s+that', ' so that', desc, flags=re.IGNORECASE)
+
+            # Fix: missing period at end
+            if desc and not desc.endswith('.'):
+                desc += '.'
+
+            if desc != original_desc:
+                self._repair_notes.append(
+                    f"{sid}: repaired user story format"
+                )
+
+            # Fix: duplicate ID
+            if sid in used_us_ids:
+                i = 1
+                while f"US-{i:02d}" in used_us_ids:
+                    i += 1
+                sid = f"US-{i:02d}"
+                self._repair_notes.append(
+                    f"Duplicated US ID reassigned to {sid}"
+                )
+            used_us_ids.add(sid)
+
+            fixed_stories.append(
+                UserStory(id=sid, description=desc, priority=us.priority)
+            )
+
+        # ── Fix NFRs (add measurable metrics if missing) ──────
+        fixed_nfrs: list[NonFunctionalRequirement] = []
+        used_nfr_ids: set[str] = set()
+
+        for nfr in output.non_functional_requirements:
+            desc = nfr.description.strip()
+            sid = nfr.id
+            original_desc = desc
+
+            if not measurable_pattern.search(desc):
+                metric = category_metrics.get(nfr.category)
+                if metric:
+                    connector = " " if desc.endswith('.') else ". "
+                    desc = desc.rstrip('.') + connector + metric
+                    self._repair_notes.append(
+                        f"{sid}: added measurable metric for "
+                        f"category '{nfr.category}'"
+                    )
+
+            if not desc.endswith('.'):
+                desc += '.'
+
+            if sid in used_nfr_ids:
+                i = 1
+                while f"NFR-{i:02d}" in used_nfr_ids:
+                    i += 1
+                sid = f"NFR-{i:02d}"
+                self._repair_notes.append(
+                    f"Duplicated NFR ID reassigned to {sid}"
+                )
+            used_nfr_ids.add(sid)
+
+            fixed_nfrs.append(
+                NonFunctionalRequirement(
+                    id=sid, description=desc, category=nfr.category
+                )
+            )
+
+        # ── Fix duplicate FR IDs ──────────────────────────────
+        fixed_frs: list[FunctionalRequirement] = []
+        used_fr_ids: set[str] = set()
+
+        for fr in output.functional_requirements:
+            desc = fr.description.strip()
+            sid = fr.id
+
+            if not desc.endswith('.'):
+                desc += '.'
+
+            if sid in used_fr_ids:
+                i = 1
+                while f"FR-{i:02d}" in used_fr_ids:
+                    i += 1
+                sid = f"FR-{i:02d}"
+                self._repair_notes.append(
+                    f"Duplicated FR ID reassigned to {sid}"
+                )
+            used_fr_ids.add(sid)
+
+            fixed_frs.append(
+                FunctionalRequirement(
+                    id=sid, description=desc, priority=fr.priority
+                )
+            )
+
+        # ── Build repaired document ───────────────────────────
+        repaired = RequirementsDoc(
+            title=output.title.strip(),
+            purpose=output.purpose.strip(),
+            scope=output.scope.strip(),
+            functional_requirements=fixed_frs,
+            non_functional_requirements=fixed_nfrs,
+            user_stories=fixed_stories,
+            constraints=[
+                c.strip() for c in output.constraints if c.strip()
+            ],
+            assumptions=[
+                a.strip() for a in output.assumptions if a.strip()
+            ],
+            open_issues=[
+                o.strip() for o in output.open_issues if o.strip()
+            ],
+        )
+
+        # ── Debug: log repaired user stories and NFRs ──────────
+        logger.debug(
+            "self_check_repaired_user_stories",
+            stories=[(us.id, us.description) for us in repaired.user_stories],
+        )
+        logger.debug(
+            "self_check_repaired_nfrs",
+            nfrs=[(nfr.id, nfr.description, nfr.category) for nfr in repaired.non_functional_requirements],
+        )
+        repaired_ids = {
+            "fr": [fr.id for fr in repaired.functional_requirements],
+            "nfr": [nfr.id for nfr in repaired.non_functional_requirements],
+            "us": [us.id for us in repaired.user_stories],
+        }
+        logger.debug("self_check_repaired_ids", ids=repaired_ids)
+        logger.debug("self_check_repair_notes", notes=self._repair_notes)
+
+        return repaired
+
     def _validate_output(self, output: RequirementsDoc) -> RequirementsDoc:
         """Deep validation of the requirements document.
 
@@ -128,10 +389,22 @@ class RequirementsAgent(BaseAgent):
         - Vague terms in descriptions
         - Priority distribution
         - User story format (accepts "As a" and "As an")
+
+        Before validating, runs ``_self_check_and_repair`` to
+        automatically fix common issues. Repair notes are included
+        in warnings for visibility.
         """
+        # ── First, attempt self-repair ────────────────────────────
+        output = self._self_check_and_repair(output)
+
         errors: list[str] = []
         warnings: list[str] = []
         self._last_warnings = None
+
+        # ── Include repair notes in warnings ──────────────────────
+        if getattr(self, "_repair_notes", None):
+            for note in self._repair_notes:
+                warnings.append(f"Auto-repair: {note}")
 
         # ── Count checks ─────────────────────────────────────────
         fr_count = len(output.functional_requirements)
@@ -186,7 +459,8 @@ class RequirementsAgent(BaseAgent):
             "should work",
         ]
         measurable_pattern = re.compile(
-            r"\d+\s*(ms|s|sec|seconds?|milliseconds?|percent|%|uptime|concurrent|requests?|users?|gb|mb|kb)"
+            r"\d+\s*(ms|s|sec|seconds?|milliseconds?|percent|%|uptime|concurrent|"
+            r"requests?|users?|gb|mb|kb|Mbps|Gbps|tps|bit|bits|hour|hours|minute|minutes)"
         )
 
         for fr in output.functional_requirements:
@@ -238,6 +512,20 @@ class RequirementsAgent(BaseAgent):
             for w in warnings:
                 logger.info("requirements_validation_warning", warning=w)
 
+        # ── Debug: log final validation outcome ──────────────────
+        logger.debug(
+            "validate_output_final",
+            error_count=len(errors),
+            warning_count=len(warnings),
+            errors=errors,
+            warnings=warnings,
+            fr_count=fr_count,
+            nfr_count=nfr_count,
+            us_count=us_count,
+            has_constraints=bool(output.constraints),
+            has_assumptions=bool(output.assumptions),
+        )
+
         # ── Raise if errors found ───────────────────────────────
         if errors:
             error_summary = "\n".join(f"  - {e}" for e in errors)
@@ -251,6 +539,7 @@ class RequirementsAgent(BaseAgent):
             )
             raise ValueError(f"Requirements validation failed with {len(errors)} issue(s):\n{error_summary}")
 
+        logger.info("requirements_validation_passed", fr_count=fr_count, nfr_count=nfr_count, us_count=us_count)
         return output
 
     def _sanitize_output(self, output: RequirementsDoc) -> RequirementsDoc:

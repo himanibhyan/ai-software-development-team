@@ -28,15 +28,15 @@ export function RequirementsView({ data }: RequirementsViewProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold">{reqs.title ?? 'Requirements'}</h2>
+        <h2 className="text-xl font-bold text-foreground">{reqs.title ?? 'Requirements'}</h2>
       </div>
 
       {reqs.purpose && (
         <section>
-          <h3 className="font-semibold mb-1">Purpose</h3>
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">Purpose</h3>
+          <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
             {reqs.purpose}
           </p>
         </section>
@@ -44,8 +44,8 @@ export function RequirementsView({ data }: RequirementsViewProps) {
 
       {reqs.scope && (
         <section>
-          <h3 className="font-semibold mb-1">Scope</h3>
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">Scope</h3>
+          <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
             {reqs.scope}
           </p>
         </section>
@@ -53,24 +53,24 @@ export function RequirementsView({ data }: RequirementsViewProps) {
 
       {reqs.functional_requirements && reqs.functional_requirements.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-2">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-3">
             Functional Requirements ({reqs.functional_requirements.length})
           </h3>
-          <div className="border rounded-lg overflow-hidden">
+          <div className="border border-border rounded-lg overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-muted">
-                  <th className="text-left p-2 font-medium">ID</th>
-                  <th className="text-left p-2 font-medium">Description</th>
-                  <th className="text-left p-2 font-medium">Priority</th>
+                <tr className="bg-muted/50">
+                  <th className="text-left p-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">ID</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">Description</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">Priority</th>
                 </tr>
               </thead>
               <tbody>
                 {reqs.functional_requirements.map((fr) => (
-                  <tr key={fr.id} className="border-t">
-                    <td className="p-2 font-mono text-xs">{fr.id}</td>
-                    <td className="p-2">{fr.description}</td>
-                    <td className="p-2">{fr.priority}</td>
+                  <tr key={fr.id} className="border-t border-border">
+                    <td className="p-3 font-mono text-xs text-muted-foreground">{fr.id}</td>
+                    <td className="p-3 text-foreground/80">{fr.description}</td>
+                    <td className="p-3 text-foreground/60">{fr.priority}</td>
                   </tr>
                 ))}
               </tbody>
@@ -81,24 +81,24 @@ export function RequirementsView({ data }: RequirementsViewProps) {
 
       {reqs.non_functional_requirements && reqs.non_functional_requirements.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-2">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-3">
             Non-Functional Requirements ({reqs.non_functional_requirements.length})
           </h3>
-          <div className="border rounded-lg overflow-hidden">
+          <div className="border border-border rounded-lg overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-muted">
-                  <th className="text-left p-2 font-medium">ID</th>
-                  <th className="text-left p-2 font-medium">Description</th>
-                  <th className="text-left p-2 font-medium">Category</th>
+                <tr className="bg-muted/50">
+                  <th className="text-left p-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">ID</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">Description</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">Category</th>
                 </tr>
               </thead>
               <tbody>
                 {reqs.non_functional_requirements.map((nfr) => (
-                  <tr key={nfr.id} className="border-t">
-                    <td className="p-2 font-mono text-xs">{nfr.id}</td>
-                    <td className="p-2">{nfr.description}</td>
-                    <td className="p-2 capitalize">{nfr.category}</td>
+                  <tr key={nfr.id} className="border-t border-border">
+                    <td className="p-3 font-mono text-xs text-muted-foreground">{nfr.id}</td>
+                    <td className="p-3 text-foreground/80">{nfr.description}</td>
+                    <td className="p-3 text-foreground/60 capitalize">{nfr.category}</td>
                   </tr>
                 ))}
               </tbody>
@@ -109,19 +109,15 @@ export function RequirementsView({ data }: RequirementsViewProps) {
 
       {reqs.user_stories && reqs.user_stories.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-2">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-3">
             User Stories ({reqs.user_stories.length})
           </h3>
           <div className="space-y-2">
             {reqs.user_stories.map((us) => (
-              <div key={us.id} className="border rounded-lg p-3 text-sm">
-                <span className="font-mono text-xs text-muted-foreground">
-                  {us.id}
-                </span>{' '}
-                <span>{us.description}</span>
-                <span className="ml-2 text-xs text-muted-foreground">
-                  ({us.priority})
-                </span>
+              <div key={us.id} className="border border-border rounded-lg p-3 text-sm">
+                <span className="font-mono text-xs text-muted-foreground">{us.id}</span>{' '}
+                <span className="text-foreground/80">{us.description}</span>
+                <span className="ml-2 text-xs text-muted-foreground">({us.priority})</span>
               </div>
             ))}
           </div>
@@ -130,10 +126,13 @@ export function RequirementsView({ data }: RequirementsViewProps) {
 
       {reqs.constraints && reqs.constraints.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-1">Constraints</h3>
-          <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">Constraints</h3>
+          <ul className="space-y-1">
             {reqs.constraints.map((c, i) => (
-              <li key={i}>{c}</li>
+              <li key={i} className="text-sm text-foreground/80 flex items-start gap-2">
+                <span className="text-primary mt-1.5 shrink-0">—</span>
+                {c}
+              </li>
             ))}
           </ul>
         </section>
@@ -141,10 +140,13 @@ export function RequirementsView({ data }: RequirementsViewProps) {
 
       {reqs.assumptions && reqs.assumptions.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-1">Assumptions</h3>
-          <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">Assumptions</h3>
+          <ul className="space-y-1">
             {reqs.assumptions.map((a, i) => (
-              <li key={i}>{a}</li>
+              <li key={i} className="text-sm text-foreground/80 flex items-start gap-2">
+                <span className="text-primary mt-1.5 shrink-0">—</span>
+                {a}
+              </li>
             ))}
           </ul>
         </section>
@@ -152,10 +154,13 @@ export function RequirementsView({ data }: RequirementsViewProps) {
 
       {reqs.open_issues && reqs.open_issues.length > 0 && (
         <section>
-          <h3 className="font-semibold mb-1">Open Issues</h3>
-          <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">Open Issues</h3>
+          <ul className="space-y-1">
             {reqs.open_issues.map((o, i) => (
-              <li key={i}>{o}</li>
+              <li key={i} className="text-sm text-foreground/80 flex items-start gap-2">
+                <span className="text-primary mt-1.5 shrink-0">—</span>
+                {o}
+              </li>
             ))}
           </ul>
         </section>

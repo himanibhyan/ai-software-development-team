@@ -1,0 +1,981 @@
+{
+  "project_id": "d41bd4be-bdae-41bd-a45e-c76f579d3e31",
+  "timestamp": "2026-07-15T15:41:00.582435+00:00",
+  "description": "Step completed: code_review",
+  "state": {
+    "idea": "Build an emergency disaster response platform that enables real-time coordination between first responders, dispatchers, and command centers during natural disasters and large-scale emergencies. The system should support incident reporting, resource tracking (personnel, equipment, supplies), real-time mapping of affected areas, mass notification systems, multi-agency coordination, field data collection, situation status updates, and post-event analysis. It must handle 10,000+ concurrent users during peak events, support offline field operations with sync-on-reconnect, integrate with weather and seismic monitoring APIs, and comply with emergency management standards.",
+    "constraints": null,
+    "project_id": "d41bd4be-bdae-41bd-a45e-c76f579d3e31",
+    "status": "running",
+    "current_agent": "code_review",
+    "requirements": {
+      "title": "Emergency Disaster Response Platform",
+      "purpose": "The platform enables real-time coordination among first responders, dispatchers, and command centers during natural disasters and large-scale emergencies. It provides incident reporting, resource tracking, live mapping, mass notifications, offline field operations, and post-event analysis to improve response effectiveness.",
+      "scope": "In-scope v1: User authentication with role-based access, incident reporting, real-time map visualization, resource (personnel, equipment, supplies) tracking, mass notification system, offline data capture with sync-on-reconnect, integration with weather and seismic APIs, audit logging, and basic post-event reporting. Out-of-scope v1: Advanced predictive analytics, AI-driven resource optimization, multi-language support, integration with legacy radio systems, and long-term data archival beyond 90 days.",
+      "functional_requirements": [
+        {
+          "id": "FR-01",
+          "description": "The system shall allow users to register and authenticate using email/password or SSO with role-based access control for first responders, dispatchers, and command staff.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-02",
+          "description": "Users shall be able to create a new incident report with location, severity level, and description.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-03",
+          "description": "The system shall validate incident report fields and reject submissions missing required data with an appropriate error message.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-04",
+          "description": "Users shall be able to view a real-time map displaying all active incidents and resource locations.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-05",
+          "description": "The system shall update resource status (available, en route, on scene, unavailable) in real time and reflect changes on the map.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-06",
+          "description": "Dispatchers shall be able to assign resources to an incident and notify the assigned personnel instantly.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-07",
+          "description": "The system shall send mass notifications to predefined citizen groups via SMS, email, and push alerts.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-08",
+          "description": "Field users shall be able to capture photos and notes offline and have the data synchronize automatically when connectivity is restored.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-09",
+          "description": "The system shall ingest weather alerts and seismic event data from external APIs and display them on the incident map.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-10",
+          "description": "The platform shall generate a post-event summary report including incident count, resource utilization, and response times.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-11",
+          "description": "All user actions shall be recorded in an immutable audit log with timestamp, user ID, and action details.",
+          "priority": "P1"
+        },
+        {
+          "id": "FR-12",
+          "description": "The system shall support at least 10,000 concurrent users during peak disaster events without performance degradation.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-13",
+          "description": "Users shall be able to filter incidents by status, severity, and geographic area.",
+          "priority": "P2"
+        },
+        {
+          "id": "FR-14",
+          "description": "The system shall provide role\u2011based permissions so that only authorized users can edit incident details or assign resources.",
+          "priority": "P0"
+        },
+        {
+          "id": "FR-15",
+          "description": "The platform shall display a warning and prevent data loss when a user attempts to close the application with unsaved changes.",
+          "priority": "P2"
+        }
+      ],
+      "non_functional_requirements": [
+        {
+          "id": "NFR-01",
+          "description": "The system shall process incident report creation in under 300ms at the 95th percentile under 10,000 concurrent users.",
+          "category": "performance"
+        },
+        {
+          "id": "NFR-02",
+          "description": "All personally identifiable information (PII) shall be encrypted using AES with 256-bit keys. The system shall be compliant with NIST SP 800-53 Rev5.",
+          "category": "security"
+        },
+        {
+          "id": "NFR-03",
+          "description": "First responders shall be able to submit a new incident report in under 45 seconds with 5 or fewer taps.",
+          "category": "usability"
+        },
+        {
+          "id": "NFR-04",
+          "description": "The system shall maintain 99.95% uptime measured over a month. Maximum allowed data loss: 30 seconds.",
+          "category": "reliability"
+        },
+        {
+          "id": "NFR-05",
+          "description": "The system shall support 20,000 concurrent users without degradation in response time exceeding 500ms.",
+          "category": "scalability"
+        },
+        {
+          "id": "NFR-06",
+          "description": "Code coverage shall be maintained at 85% or above. Deployment pipeline shall complete in under 10 minutes.",
+          "category": "maintainability"
+        },
+        {
+          "id": "NFR-07",
+          "description": "The platform shall maintain 99.9% uptime during peak disaster events. Recovery Time Objective: 15 minutes.",
+          "category": "availability"
+        }
+      ],
+      "user_stories": [
+        {
+          "id": "US-01",
+          "description": "As a first responder, I want to report an incident with location and severity so that command can allocate resources quickly.",
+          "priority": "P0"
+        },
+        {
+          "id": "US-02",
+          "description": "As a dispatcher, I want to view real-time locations of all resources so that I can efficiently assign them to incidents.",
+          "priority": "P0"
+        },
+        {
+          "id": "US-03",
+          "description": "As a command center officer, I want to send mass notifications to affected citizens so that they receive timely safety instructions.",
+          "priority": "P0"
+        },
+        {
+          "id": "US-04",
+          "description": "As a field analyst, I want to capture photos and notes offline so that data is synchronized when connectivity is restored.",
+          "priority": "P1"
+        }
+      ],
+      "constraints": [
+        "Must use PostgreSQL 15+ for transactional data and MongoDB for unstructured incident media.",
+        "Must be deployed on AWS us-east-1 with auto\u2011scaling groups and use AWS KMS for key management.",
+        "Must comply with FEMA's National Incident Management System (NIMS) and NFPA 1221 standards.",
+        "Frontend web UI shall be built with React and use Service Workers for offline capability."
+      ],
+      "assumptions": [
+        "First responders have smartphones or tablets with intermittent internet connectivity.",
+        "Agencies already have an identity provider that supports SAML or OpenID Connect for SSO.",
+        "Weather and seismic monitoring APIs provide real-time alerts with less than 5\u2011second latency.",
+        "AWS services (RDS, DynamoDB, S3) are available and properly configured for the deployment region."
+      ],
+      "open_issues": [
+        "Decision needed on data retention period for incident media and audit logs.",
+        "Whether to support integration with legacy radio dispatch systems via middleware.",
+        "Cost model for scaling beyond 20,000 concurrent users during extreme disaster scenarios."
+      ]
+    },
+    "architecture": {
+      "title": "Emergency Disaster Response Platform",
+      "overview": "A real\u2011time coordination system for first responders, dispatchers, and command centers during large\u2011scale emergencies. It follows a modular monolith architecture with clear bounded contexts for authentication, incident management, resource tracking, and mass notification. The design emphasizes scalability, offline sync, strict security, and observability to meet FEMA NIMS compliance.",
+      "architecture_pattern": "Modular Monolith",
+      "components": [
+        {
+          "name": "Auth Service",
+          "description": "Handles user registration, login, SSO integration, and role\u2011based access control.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Validate credentials and issue JWT access and refresh tokens",
+            "Integrate with external IdP via OpenID Connect / SAML for SSO"
+          ],
+          "dependencies": [
+            "PostgreSQL Database",
+            "AWS Secrets Manager"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/auth/login",
+              "method": "POST",
+              "description": "Authenticate user and return JWT tokens"
+            },
+            {
+              "path": "/api/v1/auth/register",
+              "method": "POST",
+              "description": "Create a new user account"
+            },
+            {
+              "path": "/api/v1/auth/sso/callback",
+              "method": "GET",
+              "description": "Handle SSO callback and issue local JWT"
+            }
+          ]
+        },
+        {
+          "name": "Incident Service",
+          "description": "Manages creation, validation, storage, and lifecycle of incident reports.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Validate incident payloads and enforce required fields",
+            "Persist incident metadata in PostgreSQL and media references in MongoDB"
+          ],
+          "dependencies": [
+            "Auth Service",
+            "PostgreSQL Database",
+            "MongoDB Media Store",
+            "Weather & Seismic Integration Service"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/incidents",
+              "method": "POST",
+              "description": "Create a new incident report"
+            },
+            {
+              "path": "/api/v1/incidents/{incident_id}",
+              "method": "GET",
+              "description": "Retrieve incident details with media URLs"
+            },
+            {
+              "path": "/api/v1/incidents/{incident_id}",
+              "method": "PATCH",
+              "description": "Update incident status or details"
+            }
+          ]
+        },
+        {
+          "name": "Resource Service",
+          "description": "Tracks personnel, equipment, and supply resources and their real\u2011time status.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Maintain current location and availability of each resource",
+            "Support assignment of resources to incidents and emit notifications"
+          ],
+          "dependencies": [
+            "Auth Service",
+            "PostgreSQL Database",
+            "RabbitMQ Message Queue"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/resources",
+              "method": "GET",
+              "description": "List resources with filters (status, type, location)"
+            },
+            {
+              "path": "/api/v1/resources/{resource_id}/assign",
+              "method": "POST",
+              "description": "Assign a resource to an incident and change status"
+            },
+            {
+              "path": "/api/v1/resources/{resource_id}/status",
+              "method": "PATCH",
+              "description": "Update resource status (available, en route, on scene, unavailable)"
+            }
+          ]
+        },
+        {
+          "name": "Notification Service",
+          "description": "Delivers mass alerts to citizens and targeted responders via SMS, email, and push.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Compose and dispatch multi\u2011channel alerts based on predefined citizen groups",
+            "Persist notification audit records for compliance"
+          ],
+          "dependencies": [
+            "Auth Service",
+            "RabbitMQ Message Queue",
+            "AWS SNS / SES",
+            "PostgreSQL Database"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/notifications",
+              "method": "POST",
+              "description": "Send a mass notification to a citizen group"
+            },
+            {
+              "path": "/api/v1/notifications/{notification_id}",
+              "method": "GET",
+              "description": "Retrieve status and delivery report of a notification"
+            }
+          ]
+        },
+        {
+          "name": "Sync Service",
+          "description": "Enables offline field data capture and sync\u2011on\u2011reconnect for mobile clients.",
+          "technology": "FastAPI 0.111+ (Python 3.12)",
+          "responsibilities": [
+            "Accept batched offline payloads and apply idempotent upserts",
+            "Resolve conflicts using last\u2011write\u2011wins with server timestamps"
+          ],
+          "dependencies": [
+            "Auth Service",
+            "Incident Service",
+            "Resource Service",
+            "MongoDB Media Store"
+          ],
+          "api_endpoints": [
+            {
+              "path": "/api/v1/sync",
+              "method": "POST",
+              "description": "Synchronize offline-collected incidents, resources, and media"
+            }
+          ]
+        }
+      ],
+      "data_flow": [
+        {
+          "step": "1",
+          "description": "Client (web or mobile) sends request to API Gateway (AWS ALB) with JWT token"
+        },
+        {
+          "step": "2",
+          "description": "Gateway forwards request to Auth Service for token validation and role verification"
+        },
+        {
+          "step": "3",
+          "description": "Validated request is routed to the target bounded\u2011context service (e.g., Incident Service)"
+        },
+        {
+          "step": "4",
+          "description": "Service performs business logic, accesses PostgreSQL or MongoDB, and publishes events to RabbitMQ if needed"
+        },
+        {
+          "step": "5",
+          "description": "Response is returned through the gateway to the client; real\u2011time updates are pushed via WebSocket (via FastAPI) to subscribed clients"
+        }
+      ],
+      "tech_stack": {
+        "language": "Python 3.12",
+        "framework": "FastAPI 0.111+",
+        "database": "PostgreSQL 15 with pgvector extension",
+        "cache": "Redis 7.2",
+        "message_queue": "RabbitMQ 3.13",
+        "frontend": "React 18 with TypeScript"
+      },
+      "diagram_mermaid": "graph TD\n  Client[Client (Web/Mobile)] -->|HTTPS| APIGateway[API Gateway (AWS ALB)]\n  APIGateway --> AuthService[Auth Service]\n  APIGateway --> IncidentService[Incident Service]\n  APIGateway --> ResourceService[Resource Service]\n  APIGateway --> NotificationService[Notification Service]\n  IncidentService --> PostgreSQL[PostgreSQL]\n  IncidentService --> MongoDB[MongoDB Media]\n  ResourceService --> PostgreSQL\n  NotificationService --> AWS_SNS[AWS SNS/SES]\n  NotificationService --> PostgreSQL\n  SyncService --> PostgreSQL\n  SyncService --> MongoDB",
+      "deployment_strategy": "All components are containerized with Docker and deployed on AWS EKS (Kubernetes) in us-east-1. Each service runs in its own namespace with Horizontal Pod Autoscaler (HPA) scaling based on CPU, memory, and custom RabbitMQ queue depth metrics. Blue\u2011green deployments via Argo Rollouts provide zero\u2011downtime releases. AWS RDS for PostgreSQL with read replicas and AWS DocumentDB for MongoDB. Global CloudFront CDN fronts the React SPA. Service Mesh (AWS App Mesh) handles mTLS between services.",
+      "security_considerations": [
+        "All endpoints require JWT access tokens signed with RSA\u2011256 and validated against AWS Cognito/JWKS",
+        "TLS 1.3 enforced for all inbound and inter\u2011service traffic",
+        "AES\u2011256 encryption for data at rest in PostgreSQL, MongoDB, and S3",
+        "Secrets (DB passwords, JWT signing keys) stored in AWS Secrets Manager with rotation",
+        "Role\u2011based access control (RBAC) enforced per endpoint using FastAPI dependencies",
+        "Input validation and schema enforcement using Pydantic models"
+      ],
+      "database_design": {
+        "engine": "PostgreSQL 15 with pgvector extension",
+        "tables": [
+          {
+            "name": "users",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "email",
+                "type": "VARCHAR(255)",
+                "constraints": "UNIQUE NOT NULL"
+              },
+              {
+                "name": "password_hash",
+                "type": "VARCHAR(255)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "role",
+                "type": "VARCHAR(50)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Stores user credentials and role information",
+            "relationships": [
+              "has_many -> incidents(user_id)",
+              "has_many -> resources(assigned_to)"
+            ]
+          },
+          {
+            "name": "incidents",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "reporter_id",
+                "type": "UUID",
+                "constraints": "NOT NULL REFERENCES users(id)"
+              },
+              {
+                "name": "location",
+                "type": "GEOGRAPHY(Point,4326)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "severity",
+                "type": "VARCHAR(20)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "status",
+                "type": "VARCHAR(20)",
+                "constraints": "NOT NULL DEFAULT 'open'"
+              },
+              {
+                "name": "description",
+                "type": "TEXT",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              },
+              {
+                "name": "media_refs",
+                "type": "JSONB",
+                "constraints": "DEFAULT '[]'::jsonb"
+              }
+            ],
+            "description": "Core incident data; media files stored in MongoDB, referenced via media_refs",
+            "relationships": [
+              "belongs_to -> users(id)",
+              "has_many -> resources(incident_id)"
+            ]
+          },
+          {
+            "name": "resources",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "constraints": "PRIMARY KEY DEFAULT gen_random_uuid()"
+              },
+              {
+                "name": "type",
+                "type": "VARCHAR(50)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "status",
+                "type": "VARCHAR(20)",
+                "constraints": "NOT NULL DEFAULT 'available'"
+              },
+              {
+                "name": "current_location",
+                "type": "GEOGRAPHY(Point,4326)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "assigned_to",
+                "type": "UUID",
+                "constraints": "REFERENCES users(id)"
+              },
+              {
+                "name": "incident_id",
+                "type": "UUID",
+                "constraints": "REFERENCES incidents(id)"
+              },
+              {
+                "name": "updated_at",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              }
+            ],
+            "description": "Tracks personnel, equipment, and supply assets",
+            "relationships": [
+              "belongs_to -> users(id)",
+              "belongs_to -> incidents(id)"
+            ]
+          },
+          {
+            "name": "audit_logs",
+            "columns": [
+              {
+                "name": "id",
+                "type": "BIGSERIAL",
+                "constraints": "PRIMARY KEY"
+              },
+              {
+                "name": "user_id",
+                "type": "UUID",
+                "constraints": "REFERENCES users(id)"
+              },
+              {
+                "name": "action",
+                "type": "VARCHAR(255)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "resource_type",
+                "type": "VARCHAR(50)",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "resource_id",
+                "type": "UUID",
+                "constraints": "NOT NULL"
+              },
+              {
+                "name": "timestamp",
+                "type": "TIMESTAMPTZ",
+                "constraints": "NOT NULL DEFAULT NOW()"
+              },
+              {
+                "name": "details",
+                "type": "JSONB",
+                "constraints": "DEFAULT '{}'::jsonb"
+              }
+            ],
+            "description": "Immutable audit trail for compliance",
+            "relationships": [
+              "belongs_to -> users(id)"
+            ]
+          }
+        ],
+        "orm": "SQLAlchemy 2.0",
+        "migration_tool": "Alembic 1.13",
+        "caching_strategy": "Redis cache\u2011aside: cache incident list and resource lookup for 5 minutes; invalidate on write",
+        "sharding_strategy": null,
+        "backup_strategy": "Automated nightly RDS snapshots + continuous WAL archiving to S3; MongoDB Atlas backup with point\u2011in\u2011time recovery"
+      },
+      "api_spec": {
+        "protocol": "REST",
+        "base_url": "/api/v1",
+        "endpoints": [
+          {
+            "path": "/auth/login",
+            "method": "POST",
+            "description": "Authenticate user credentials and return JWT tokens",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": false,
+            "rate_limited": true
+          },
+          {
+            "path": "/incidents",
+            "method": "POST",
+            "description": "Create a new incident report with location, severity, and description",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/incidents/{incident_id}",
+            "method": "GET",
+            "description": "Retrieve incident details, including media URLs and current status",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/resources",
+            "method": "GET",
+            "description": "List resources with optional filters (status, type, geographic radius)",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          },
+          {
+            "path": "/notifications",
+            "method": "POST",
+            "description": "Send a mass notification (SMS, email, push) to a predefined citizen group",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": true
+          },
+          {
+            "path": "/sync",
+            "method": "POST",
+            "description": "Synchronize offline-collected incidents, resources, and media after reconnect",
+            "request_body": null,
+            "response_body": null,
+            "auth_required": true,
+            "rate_limited": false
+          }
+        ],
+        "auth_method": "JWT with refresh tokens (access: 15min, refresh: 7days)",
+        "rate_limiting": "1000 requests/min per user; 200 requests/min for auth endpoints",
+        "versioning_strategy": "URL path versioning: /api/v1/, /api/v2/"
+      },
+      "folder_structure": {
+        "root": "emergency-response-platform",
+        "entries": [
+          {
+            "name": "backend",
+            "type": "directory",
+            "children": [
+              {
+                "name": "app",
+                "type": "directory",
+                "children": [],
+                "description": "Application package with sub\u2011packages per bounded context"
+              },
+              {
+                "name": "tests",
+                "type": "directory",
+                "children": [],
+                "description": "Unit and integration test suite"
+              },
+              {
+                "name": "Dockerfile",
+                "type": "file",
+                "children": [],
+                "description": "Docker image definition for backend services"
+              },
+              {
+                "name": "requirements.txt",
+                "type": "file",
+                "children": [],
+                "description": "Python dependencies"
+              },
+              {
+                "name": "alembic",
+                "type": "directory",
+                "children": [],
+                "description": "Database migration scripts"
+              }
+            ],
+            "description": "Python FastAPI services"
+          },
+          {
+            "name": "frontend",
+            "type": "directory",
+            "children": [
+              {
+                "name": "src",
+                "type": "directory",
+                "children": [],
+                "description": "Source code (components, hooks, services)"
+              },
+              {
+                "name": "public",
+                "type": "directory",
+                "children": [],
+                "description": "Static assets and service worker manifest"
+              },
+              {
+                "name": "Dockerfile",
+                "type": "file",
+                "children": [],
+                "description": "Docker image for the SPA"
+              },
+              {
+                "name": "package.json",
+                "type": "file",
+                "children": [],
+                "description": "Node dependencies"
+              }
+            ],
+            "description": "React TypeScript SPA with offline support"
+          },
+          {
+            "name": "infra",
+            "type": "directory",
+            "children": [
+              {
+                "name": "main.tf",
+                "type": "file",
+                "children": [],
+                "description": "Root Terraform configuration"
+              },
+              {
+                "name": "variables.tf",
+                "type": "file",
+                "children": [],
+                "description": "Input variables"
+              }
+            ],
+            "description": "Terraform/IaC scripts for AWS resources"
+          },
+          {
+            "name": "docker-compose.yml",
+            "type": "file",
+            "children": [],
+            "description": "Local development orchestration"
+          },
+          {
+            "name": "README.md",
+            "type": "file",
+            "children": [],
+            "description": "Project overview and setup instructions"
+          }
+        ],
+        "description": "Monorepo containing backend, frontend, and shared infrastructure code"
+      },
+      "scalability_notes": "Kubernetes Horizontal Pod Autoscaler scales each service based on CPU, memory, and RabbitMQ queue depth, allowing 10x load handling. Stateless services (Auth, Incident, Notification) can be replicated freely. PostgreSQL uses read replicas for heavy read traffic; MongoDB Atlas auto\u2011scales shards. Redis Cluster provides distributed caching. CDN (CloudFront) caches static assets and API responses where appropriate.",
+      "monitoring_strategy": "Prometheus exporters on each pod collect request latency, error rates, and queue metrics; Grafana dashboards visualize SLA compliance. ELK stack aggregates structured JSON logs. Sentry captures unhandled exceptions with context. Datadog APM traces end\u2011to\u2011end request flow across services. AWS CloudWatch alarms trigger on high latency or pod crash loops."
+    },
+    "source_code": {
+      "root": "disaster-response",
+      "files": [
+        {
+          "path": ".env.example",
+          "content": "# Database configuration\nDATABASE_URL=postgresql+asyncpg://user:password@localhost:5432/disaster_db\n\n# Redis configuration\nREDIS_URL=redis://localhost:6379/0\n\n# RabbitMQ configuration\nRABBITMQ_URL=amqp://guest:guest@localhost/\n\n# JWT configuration\nSECRET_KEY=your-secret-key\nALGORITHM=HS256\nACCESS_TOKEN_EXPIRE_MINUTES=60",
+          "language": "text"
+        },
+        {
+          "path": "Dockerfile",
+          "content": "FROM python:3.12-slim\n\nWORKDIR /app\n\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nCOPY . .\n\nEXPOSE 8000\n\nCMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]",
+          "language": "dockerfile"
+        },
+        {
+          "path": "README.md",
+          "content": "# Emergency Disaster Response Platform\n\nA modular monolith built with **FastAPI** that enables real\u2011time coordination among first responders, dispatchers, and command centers.\n\n## Features\n- User registration & JWT authentication\n- Incident reporting and status management\n- Resource tracking (personnel, equipment, supplies)\n- Mass notification endpoint (placeholder implementation)\n- Offline data sync for field operations\n- Async PostgreSQL (via `asyncpg`), Redis cache, RabbitMQ messaging (stubs)\n\n## Getting Started\n\n### Prerequisites\n- Docker & Docker Compose (recommended) **or** Python 3.12+ with PostgreSQL, Redis, RabbitMQ instances.\n\n### Environment Variables\nCopy the example file and adjust values:\n```bash\ncp .env.example .env\n```\n\n### Running with Docker\n```bash\ndocker build -t disaster-response .\n docker run -p 8000:8000 --env-file .env disaster-response\n```\nThe API will be available at `http://localhost:8000`.\n\n### Running Locally\n```bash\npython -m venv venv\nsource venv/bin/activate\npip install -r requirements.txt\nuvicorn app.main:app --reload\n```\n\n## API Documentation\nFastAPI provides interactive docs at `http://localhost:8000/docs`.\n\n## Project Structure\n```\n/disaster-response\n\u251c\u2500 app/\n\u2502  \u251c\u2500 main.py          # FastAPI entry point\n\u2502  \u251c\u2500 config.py        # Settings via pydantic\n\u2502  \u251c\u2500 db.py            # Async SQLAlchemy engine\n\u2502  \u251c\u2500 models/          # SQLAlchemy models\n\u2502  \u251c\u2500 schemas/         # Pydantic schemas\n\u2502  \u251c\u2500 services/        # Business logic\n\u2502  \u2514\u2500 routers/         # API routers\n\u251c\u2500 requirements.txt\n\u251c\u2500 Dockerfile\n\u251c\u2500 .env.example\n\u2514\u2500 README.md\n```\n\n## License\nMIT",
+          "language": "markdown"
+        },
+        {
+          "path": "app/__init__.py",
+          "content": "",
+          "language": "python"
+        },
+        {
+          "path": "app/config.py",
+          "content": "import os\nfrom pydantic import BaseSettings, Field\nfrom functools import lru_cache\n\nclass Settings(BaseSettings):\n    DATABASE_URL: str = Field(..., env=\"DATABASE_URL\")\n    REDIS_URL: str = Field(..., env=\"REDIS_URL\")\n    RABBITMQ_URL: str = Field(..., env=\"RABBITMQ_URL\")\n    SECRET_KEY: str = Field(..., env=\"SECRET_KEY\")\n    ALGORITHM: str = Field(default=\"HS256\", env=\"ALGORITHM\")\n    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=60, env=\"ACCESS_TOKEN_EXPIRE_MINUTES\")\n\n    class Config:\n        env_file = \".env\"\n        env_file_encoding = \"utf-8\"\n\n@lru_cache()\ndef get_settings() -> Settings:\n    return Settings()",
+          "language": "python"
+        },
+        {
+          "path": "app/db.py",
+          "content": "from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker\nfrom sqlalchemy.orm import declarative_base\nfrom app.config import get_settings\n\nsettings = get_settings()\n\n# Async engine using asyncpg driver\nasync_engine = create_async_engine(settings.DATABASE_URL, echo=False, future=True)\n\nAsyncSessionLocal = async_sessionmaker(bind=async_engine, class_=AsyncSession, expire_on_commit=False)\n\nBase = declarative_base()\n\nasync def get_db() -> AsyncSession:\n    async with AsyncSessionLocal() as session:\n        yield session",
+          "language": "python"
+        },
+        {
+          "path": "app/exceptions.py",
+          "content": "from fastapi import Request, HTTPException\nfrom fastapi.responses import JSONResponse\nfrom typing import Any\n\nclass AppException(HTTPException):\n    \"\"\"Base class for application specific exceptions\"\"\"\n    def __init__(self, status_code: int = 400, detail: Any = None):\n        super().__init__(status_code=status_code, detail=detail)\n\nasync def app_exception_handler(request: Request, exc: AppException):\n    return JSONResponse(status_code=exc.status_code, content={\"detail\": exc.detail})",
+          "language": "python"
+        },
+        {
+          "path": "app/main.py",
+          "content": "import logging\nfrom fastapi import FastAPI\nfrom app.config import get_settings\nfrom app.routers import auth, incident, resource, notification, sync\nfrom app.db import async_engine, async_session\nfrom app.exceptions import AppException, app_exception_handler\nimport asyncio\n\nlogging.basicConfig(level=logging.INFO)\nlogger = logging.getLogger(__name__)\n\napp = FastAPI(title=\"Emergency Disaster Response Platform\")\n\n# Register routers\napp.include_router(auth.router, prefix=\"/auth\", tags=[\"auth\"])\napp.include_router(incident.router, prefix=\"/incidents\", tags=[\"incidents\"])\napp.include_router(resource.router, prefix=\"/resources\", tags=[\"resources\"])\napp.include_router(notification.router, prefix=\"/notifications\", tags=[\"notifications\"])\napp.include_router(sync.router, prefix=\"/sync\", tags=[\"sync\"])\n\n# Exception handling\napp.add_exception_handler(AppException, app_exception_handler)\n\n@app.on_event(\"startup\")\nasync def startup_event():\n    settings = get_settings()\n    # Initialize DB connection\n    async with async_engine.begin() as conn:\n        await conn.run_sync(app.db.Base.metadata.create_all)\n    logger.info(\"Database tables created\")\n    # Initialize Redis and RabbitMQ connections if needed (placeholder)\n    logger.info(\"Application startup complete\")\n\n@app.on_event(\"shutdown\")\nasync def shutdown_event():\n    await async_engine.dispose()\n    logger.info(\"Database connection closed\")\n\nif __name__ == \"__main__\":\n    import uvicorn\n    uvicorn.run(\"app.main:app\", host=\"0.0.0.0\", port=8000, reload=True)",
+          "language": "python"
+        },
+        {
+          "path": "app/models/__init__.py",
+          "content": "",
+          "language": "python"
+        },
+        {
+          "path": "app/models/incident.py",
+          "content": "from sqlalchemy import Column, Integer, String, Text, DateTime, func, ForeignKey\nfrom sqlalchemy.orm import relationship\nfrom app.db import Base\n\nclass Incident(Base):\n    __tablename__ = \"incidents\"\n    id = Column(Integer, primary_key=True, index=True)\n    title = Column(String, nullable=False)\n    description = Column(Text)\n    location = Column(String)\n    status = Column(String, default=\"open\")\n    created_at = Column(DateTime(timezone=True), server_default=func.now())\n    resources = relationship(\"Resource\", back_populates=\"incident\")",
+          "language": "python"
+        },
+        {
+          "path": "app/models/resource.py",
+          "content": "from sqlalchemy import Column, Integer, String, ForeignKey\nfrom sqlalchemy.orm import relationship\nfrom app.db import Base\n\nclass Resource(Base):\n    __tablename__ = \"resources\"\n    id = Column(Integer, primary_key=True, index=True)\n    name = Column(String, nullable=False)\n    type = Column(String)\n    quantity = Column(Integer, default=0)\n    incident_id = Column(Integer, ForeignKey(\"incidents.id\"))\n    incident = relationship(\"Incident\", back_populates=\"resources\")",
+          "language": "python"
+        },
+        {
+          "path": "app/models/user.py",
+          "content": "from sqlalchemy import Column, Integer, String, Boolean\nfrom app.db import Base\n\nclass User(Base):\n    __tablename__ = \"users\"\n    id = Column(Integer, primary_key=True, index=True)\n    username = Column(String, unique=True, index=True, nullable=False)\n    hashed_password = Column(String, nullable=False)\n    is_active = Column(Boolean, default=True)",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/__init__.py",
+          "content": "",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/auth.py",
+          "content": "from fastapi import APIRouter, Depends, HTTPException, status\nfrom fastapi.security import OAuth2PasswordRequestForm\nfrom sqlalchemy.ext.asyncio import AsyncSession\nfrom app.db import get_db\nfrom app.schemas.auth import UserCreate, UserRead, Token, UserLogin\nfrom app.services.auth_service import register_user, authenticate_user, create_access_token\n\nrouter = APIRouter()\n\n@router.post(\"/register\", response_model=UserRead)\nasync def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):\n    existing = await db.execute(\n        \"SELECT 1 FROM users WHERE username = :username\",\n        {\"username\": user_in.username}\n    )\n    if existing.scalar_one_or_none():\n        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=\"Username already taken\")\n    user = await register_user(db, user_in)\n    return user\n\n@router.post(\"/login\", response_model=Token)\nasync def login(form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db)):\n    user = await authenticate_user(db, form_data.username, form_data.password)\n    if not user:\n        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=\"Incorrect username or password\", headers={\"WWW-Authenticate\": \"Bearer\"})\n    access_token = create_access_token(data={\"sub\": user.username})\n    return Token(access_token=access_token)",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/incident.py",
+          "content": "from fastapi import APIRouter, Depends, HTTPException, status\nfrom sqlalchemy.ext.asyncio import AsyncSession\nfrom typing import List\nfrom app.db import get_db\nfrom app.schemas.incident import IncidentCreate, IncidentRead\nfrom app.services.incident_service import create_incident, get_incident, list_incidents, update_incident_status\n\nrouter = APIRouter()\n\n@router.post(\"/\", response_model=IncidentRead, status_code=status.HTTP_201_CREATED)\nasync def create(incident_in: IncidentCreate, db: AsyncSession = Depends(get_db)):\n    incident = await create_incident(db, incident_in)\n    return incident\n\n@router.get(\"/{incident_id}\", response_model=IncidentRead)\nasync def read(incident_id: int, db: AsyncSession = Depends(get_db)):\n    incident = await get_incident(db, incident_id)\n    if not incident:\n        raise HTTPException(status_code=404, detail=\"Incident not found\")\n    return incident\n\n@router.get(\"/\", response_model=List[IncidentRead])\nasync def list(skip: int = 0, limit: int = 100, db: AsyncSession = Depends(get_db)):\n    incidents = await list_incidents(db, skip, limit)\n    return incidents\n\n@router.patch(\"/{incident_id}/status\", response_model=IncidentRead)\nasync def update_status(incident_id: int, status: str, db: AsyncSession = Depends(get_db)):\n    incident = await update_incident_status(db, incident_id, status)\n    if not incident:\n        raise HTTPException(status_code=404, detail=\"Incident not found\")\n    return incident",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/notification.py",
+          "content": "from fastapi import APIRouter, HTTPException, status\nfrom typing import List\nfrom app.services.notification_service import send_mass_notification\n\nrouter = APIRouter()\n\n@router.post(\"/send\", status_code=status.HTTP_202_ACCEPTED)\nasync def send(message: str, recipients: List[str]):\n    if not recipients:\n        raise HTTPException(status_code=400, detail=\"Recipient list cannot be empty\")\n    result = await send_mass_notification(message, recipients)\n    return result",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/resource.py",
+          "content": "from fastapi import APIRouter, Depends, HTTPException, status\nfrom sqlalchemy.ext.asyncio import AsyncSession\nfrom typing import List\nfrom app.db import get_db\nfrom app.schemas.resource import ResourceCreate, ResourceRead\nfrom app.services.resource_service import create_resource, get_resource, list_resources\n\nrouter = APIRouter()\n\n@router.post(\"/\", response_model=ResourceRead, status_code=status.HTTP_201_CREATED)\nasync def create(resource_in: ResourceCreate, db: AsyncSession = Depends(get_db)):\n    resource = await create_resource(db, resource_in)\n    return resource\n\n@router.get(\"/{resource_id}\", response_model=ResourceRead)\nasync def read(resource_id: int, db: AsyncSession = Depends(get_db)):\n    resource = await get_resource(db, resource_id)\n    if not resource:\n        raise HTTPException(status_code=404, detail=\"Resource not found\")\n    return resource\n\n@router.get(\"/\", response_model=List[ResourceRead])\nasync def list(skip: int = 0, limit: int = 100, db: AsyncSession = Depends(get_db)):\n    resources = await list_resources(db, skip, limit)\n    return resources",
+          "language": "python"
+        },
+        {
+          "path": "app/routers/sync.py",
+          "content": "from fastapi import APIRouter, Depends, HTTPException, status\nfrom sqlalchemy.ext.asyncio import AsyncSession\nfrom typing import List\nfrom app.db import get_db\nfrom app.schemas.incident import IncidentCreate\nfrom app.schemas.resource import ResourceCreate\nfrom app.services.sync_service import sync_offline_data\n\nrouter = APIRouter()\n\n@router.post(\"/offline\", status_code=status.HTTP_200_OK)\nasync def sync(incidents: List[IncidentCreate], resources: List[ResourceCreate], db: AsyncSession = Depends(get_db)):\n    try:\n        result = await sync_offline_data(db, incidents, resources)\n        return result\n    except Exception as e:\n        raise HTTPException(status_code=500, detail=str(e))",
+          "language": "python"
+        },
+        {
+          "path": "app/schemas/__init__.py",
+          "content": "",
+          "language": "python"
+        },
+        {
+          "path": "app/schemas/auth.py",
+          "content": "from pydantic import BaseModel, Field\n\nclass Token(BaseModel):\n    access_token: str\n    token_type: str = \"bearer\"\n\nclass TokenData(BaseModel):\n    username: str | None = None\n\nclass UserCreate(BaseModel):\n    username: str = Field(..., min_length=3, max_length=50)\n    password: str = Field(..., min_length=6)\n\nclass UserRead(BaseModel):\n    id: int\n    username: str\n    is_active: bool\n\n    class Config:\n        orm_mode = True\n\nclass UserLogin(BaseModel):\n    username: str\n    password: str",
+          "language": "python"
+        },
+        {
+          "path": "app/schemas/incident.py",
+          "content": "from pydantic import BaseModel, Field\nfrom datetime import datetime\n\nclass IncidentCreate(BaseModel):\n    title: str = Field(..., max_length=200)\n    description: str | None = None\n    location: str | None = None\n\nclass IncidentRead(BaseModel):\n    id: int\n    title: str\n    description: str | None = None\n    location: str | None = None\n    status: str\n    created_at: datetime\n\n    class Config:\n        orm_mode = True",
+          "language": "python"
+        },
+        {
+          "path": "app/schemas/resource.py",
+          "content": "from pydantic import BaseModel, Field\n\nclass ResourceCreate(BaseModel):\n    name: str = Field(..., max_length=100)\n    type: str | None = None\n    quantity: int = Field(default=0, ge=0)\n    incident_id: int\n\nclass ResourceRead(BaseModel):\n    id: int\n    name: str\n    type: str | None = None\n    quantity: int\n    incident_id: int\n\n    class Config:\n        orm_mode = True",
+          "language": "python"
+        },
+        {
+          "path": "app/services/auth_service.py",
+          "content": "from datetime import datetime, timedelta\nfrom typing import Optional\nfrom jose import JWTError, jwt\nfrom passlib.context import CryptContext\nfrom sqlalchemy import select\nfrom sqlalchemy.ext.asyncio import AsyncSession\nfrom app.models.user import User\nfrom app.schemas.auth import Token, TokenData, UserCreate\nfrom app.config import get_settings\n\npwd_context = CryptContext(schemes=[\"bcrypt\"], deprecated=\"auto\")\nsettings = get_settings()\n\ndef verify_password(plain_password: str, hashed_password: str) -> bool:\n    return pwd_context.verify(plain_password, hashed_password)\n\ndef get_password_hash(password: str) -> str:\n    return pwd_context.hash(password)\n\nasync def get_user_by_username(db: AsyncSession, username: str) -> Optional[User]:\n    result = await db.execute(select(User).where(User.username == username))\n    return result.scalars().first()\n\nasync def authenticate_user(db: AsyncSession, username: str, password: str) -> Optional[User]:\n    user = await get_user_by_username(db, username)\n    if not user:\n        return None\n    if not verify_password(password, user.hashed_password):\n        return None\n    return user\n\ndef create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:\n    to_encode = data.copy()\n    expire = datetime.utcnow() + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))\n    to_encode.update({\"exp\": expire})\n    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)\n    return encoded_jwt\n\nasync def register_user(db: AsyncSession, user_in: UserCreate) -> User:\n    hashed_password = get_password_hash(user_in.password)\n    user = User(username=user_in.username, hashed_password=hashed_password)\n    db.add(user)\n    await db.commit()\n    await db.refresh(user)\n    return user",
+          "language": "python"
+        },
+        {
+          "path": "app/services/incident_service.py",
+          "content": "from sqlalchemy import select, update\nfrom sqlalchemy.ext.asyncio import AsyncSession\nfrom app.models.incident import Incident\nfrom app.schemas.incident import IncidentCreate\n\nasync def create_incident(db: AsyncSession, incident_in: IncidentCreate) -> Incident:\n    incident = Incident(**incident_in.dict())\n    db.add(incident)\n    await db.commit()\n    await db.refresh(incident)\n    return incident\n\nasync def get_incident(db: AsyncSession, incident_id: int) -> Incident | None:\n    result = await db.execute(select(Incident).where(Incident.id == incident_id))\n    return result.scalars().first()\n\nasync def list_incidents(db: AsyncSession, skip: int = 0, limit: int = 100):\n    result = await db.execute(select(Incident).offset(skip).limit(limit))\n    return result.scalars().all()\n\nasync def update_incident_status(db: AsyncSession, incident_id: int, status: str) -> Incident | None:\n    stmt = update(Incident).where(Incident.id == incident_id).values(status=status).returning(Incident)\n    result = await db.execute(stmt)\n    await db.commit()\n    return result.fetchone()",
+          "language": "python"
+        },
+        {
+          "path": "app/services/notification_service.py",
+          "content": "import logging\n\nlogger = logging.getLogger(__name__)\n\nasync def send_mass_notification(message: str, recipients: list[str]):\n    # Placeholder implementation \u2013 in real world integrate with SMS/Email/Push services\n    logger.info(f\"Sending notification to {len(recipients)} recipients: {message}\")\n    # Simulate async operation\n    return {\"sent\": len(recipients)}",
+          "language": "python"
+        },
+        {
+          "path": "app/services/resource_service.py",
+          "content": "from sqlalchemy import select\nfrom sqlalchemy.ext.asyncio import AsyncSession\nfrom app.models.resource import Resource\nfrom app.schemas.resource import ResourceCreate\n\nasync def create_resource(db: AsyncSession, resource_in: ResourceCreate) -> Resource:\n    resource = Resource(**resource_in.dict())\n    db.add(resource)\n    await db.commit()\n    await db.refresh(resource)\n    return resource\n\nasync def get_resource(db: AsyncSession, resource_id: int) -> Resource | None:\n    result = await db.execute(select(Resource).where(Resource.id == resource_id))\n    return result.scalars().first()\n\nasync def list_resources(db: AsyncSession, skip: int = 0, limit: int = 100):\n    result = await db.execute(select(Resource).offset(skip).limit(limit))\n    return result.scalars().all()",
+          "language": "python"
+        },
+        {
+          "path": "app/services/sync_service.py",
+          "content": "import logging\nfrom sqlalchemy.ext.asyncio import AsyncSession\nfrom app.models.incident import Incident\nfrom app.models.resource import Resource\nfrom app.schemas.incident import IncidentCreate\nfrom app.schemas.resource import ResourceCreate\n\nlogger = logging.getLogger(__name__)\n\nasync def sync_offline_data(db: AsyncSession, incidents: list[IncidentCreate], resources: list[ResourceCreate]):\n    # Simple sync: insert all received records\n    for inc in incidents:\n        await db.execute(Incident.__table__.insert().values(**inc.dict()))\n    for res in resources:\n        await db.execute(Resource.__table__.insert().values(**res.dict()))\n    await db.commit()\n    logger.info(\"Offline data synchronized\")\n    return {\"incidents\": len(incidents), \"resources\": len(resources)}",
+          "language": "python"
+        },
+        {
+          "path": "requirements.txt",
+          "content": "fastapi==0.111.0\nuvicorn[standard]==0.30.1\nSQLAlchemy[asyncio]==2.0.30\nasyncpg==0.29.0\npydantic==2.7.1\npython-dotenv==1.0.1\naioredis==2.0.1\naio-pika==9.2.0\npython-jose[cryptography]==3.3.0\npasslib[bcrypt]==1.7.4",
+          "language": "text"
+        }
+      ],
+      "dependency_files": []
+    },
+    "test_suite": null,
+    "documentation": null,
+    "review_report": {
+      "summary": "The codebase demonstrates a solid foundation with async FastAPI, proper password hashing, and clear modular structure. However, critical import errors prevent the application from starting, and several endpoints lack authentication and proper input validation, exposing security and functional risks. Additional improvements are needed for error handling, transaction safety, and container security.",
+      "overall_score": 5.5,
+      "comments": [
+        {
+          "file_path": "app/main.py",
+          "line_start": 9,
+          "line_end": 12,
+          "severity": "critical",
+          "message": "Importing 'async_session' from app.db fails because that name does not exist; also 'app.db' module is never imported, causing NameError when accessing app.db.Base.",
+          "suggestion": "Remove the nonexistent import and import the db module itself (e.g., 'import app.db as db') or import Base directly. Then reference Base via the imported name."
+        },
+        {
+          "file_path": "app/main.py",
+          "line_start": 27,
+          "line_end": 31,
+          "severity": "critical",
+          "message": "Startup event uses 'app.db.Base' without importing the 'app.db' module, leading to a runtime error.",
+          "suggestion": "Add 'import app.db' at the top of the file and reference 'app.db.Base' or import 'Base' directly."
+        },
+        {
+          "file_path": "app/routers/incident.py",
+          "line_start": 22,
+          "line_end": 26,
+          "severity": "warning",
+          "message": "The 'update_status' endpoint receives the new status as a query parameter, which is less expressive and bypasses Pydantic validation.",
+          "suggestion": "Define a Pydantic model (e.g., IncidentStatusUpdate) with allowed enum values and accept it as the request body."
+        },
+        {
+          "file_path": "app/routers/notification.py",
+          "line_start": 9,
+          "line_end": 13,
+          "severity": "warning",
+          "message": "The 'send' endpoint takes 'message' and 'recipients' as query parameters; large payloads or complex structures are not suitable for query strings.",
+          "suggestion": "Create a request body model (e.g., NotificationRequest) and accept it via a POST body."
+        },
+        {
+          "file_path": "app/services/incident_service.py",
+          "line_start": 15,
+          "line_end": 22,
+          "severity": "warning",
+          "message": "update_incident_status returns a raw SQLAlchemy Row object, which may not satisfy the Pydantic response model expected by the router.",
+          "suggestion": "Convert the returned row to an Incident instance (e.g., using result.fetchone() and then mapping to Incident) or fetch the updated Incident after the update."
+        },
+        {
+          "file_path": "app/services/sync_service.py",
+          "line_start": 13,
+          "line_end": 22,
+          "severity": "warning",
+          "message": "Bulk insert does not handle duplicate keys or rollback on failure, risking partial commits and integrity errors.",
+          "suggestion": "Wrap inserts in a try/except block, use a transaction (e.g., async with db.begin():) and handle IntegrityError to rollback and report a clean error."
+        },
+        {
+          "file_path": "Dockerfile",
+          "line_start": 1,
+          "line_end": 12,
+          "severity": "info",
+          "message": "Container runs as root, which is a security best\u2011practice concern.",
+          "suggestion": "Create a non\u2011root user (e.g., 'RUN useradd -M appuser' and switch with 'USER appuser') and adjust file permissions accordingly."
+        },
+        {
+          "file_path": ".env.example",
+          "line_start": 9,
+          "line_end": 11,
+          "severity": "info",
+          "message": "Placeholder SECRET_KEY is weak and may be copied to production inadvertently.",
+          "suggestion": "Add a comment reminding developers to generate a strong random secret and never commit real secrets to version control."
+        },
+        {
+          "file_path": "app/routers",
+          "line_start": 1,
+          "line_end": 200,
+          "severity": "critical",
+          "message": "All protected routes (incident, resource, notification, sync) lack authentication/authorization checks, allowing any client to modify critical data.",
+          "suggestion": "Add a dependency that validates JWT tokens (e.g., Depends(get_current_user)) to each router or use FastAPI's security utilities."
+        }
+      ],
+      "strengths": [
+        "Uses async SQLAlchemy with asyncpg driver for high concurrency.",
+        "Passwords are securely hashed with bcrypt via passlib.",
+        "Clear separation of concerns: models, schemas, services, and routers are well organized."
+      ],
+      "weaknesses": [
+        "Critical import and startup errors prevent the application from launching.",
+        "Endpoints are not protected by authentication, exposing sensitive operations.",
+        "Lack of input validation and proper request body models for several endpoints."
+      ],
+      "security_concerns": [
+        "Missing authentication/authorization on most API endpoints (critical).",
+        "Running Docker container as root (info).",
+        "Placeholder secret key in .env.example that could be used in production if not replaced (info)."
+      ]
+    },
+    "start_time": "2026-07-15T15:39:48.697034+00:00",
+    "end_time": null,
+    "revision": 5,
+    "review_attempts": 1,
+    "max_review_attempts": 3,
+    "resume_mode": false,
+    "completed_steps": [
+      "code_review"
+    ],
+    "pending_steps": [
+      "requirements",
+      "architecture",
+      "development",
+      "code_review",
+      "testing",
+      "documentation"
+    ]
+  },
+  "token_usage": [
+    {
+      "agent": "code_review",
+      "prompt_tokens": 5345,
+      "completion_tokens": 2302,
+      "total_tokens": 7647
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

@@ -5,25 +5,25 @@
 @layer base {
   :root {
     --background: #0a0a0a;
-    --foreground: #e5e2e1;
-    --card: #1a1a1a;
-    --card-foreground: #e5e2e1;
-    --popover: #1a1a1a;
-    --popover-foreground: #e5e2e1;
-    --primary: #b0c6ff;
-    --primary-foreground: #002d6f;
-    --secondary: #d0bcff;
-    --secondary-foreground: #3c0091;
-    --muted: #201f1f;
-    --muted-foreground: #c2c6d8;
-    --accent: #353534;
-    --accent-foreground: #e5e2e1;
-    --destructive: #ffb4ab;
-    --destructive-foreground: #690005;
-    --border: #424655;
-    --input: #424655;
-    --ring: #b0c6ff;
-    --radius: 0.75rem;
+    --foreground: #ffffff;
+    --card: #181818;
+    --card-foreground: #ffffff;
+    --popover: #181818;
+    --popover-foreground: #ffffff;
+    --primary: #6366f1;
+    --primary-foreground: #ffffff;
+    --secondary: #6366f1;
+    --secondary-foreground: #ffffff;
+    --muted: #111111;
+    --muted-foreground: #a0a0a0;
+    --accent: #181818;
+    --accent-foreground: #ffffff;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+    --border: #2a2a2a;
+    --input: #2a2a2a;
+    --ring: #6366f1;
+    --radius: 0.5rem;
   }
 
   html {
@@ -41,19 +41,28 @@
 
 @layer components {
   .glass-panel {
-    background: rgba(26, 26, 26, 0.4);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(66, 70, 85, 0.4);
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-                border-color 0.3s ease,
-                box-shadow 0.3s ease;
+    background: #181818;
+    border: 1px solid #2a2a2a;
+    transition: border-color 0.2s ease;
   }
 
   .glass-panel:hover {
-    transform: translateY(-4px);
-    border-color: rgba(176, 198, 255, 0.4);
-    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5),
-                0 0 15px rgba(176, 198, 255, 0.1);
+    border-color: #6366f1;
+  }
+
+  .panel {
+    background: #181818;
+    border: 1px solid #2a2a2a;
+    transition: border-color 0.2s ease;
+  }
+
+  .panel:hover {
+    border-color: #6366f1;
+  }
+
+  .panel-accent {
+    background: #181818;
+    border: 1px solid #6366f1;
   }
 }
 
@@ -88,49 +97,24 @@
   }
 }
 
-@keyframes rhythmic-pulse {
-  0%, 100% { transform: translateY(-50%) scale(1); opacity: 0.8; box-shadow: 0 0 4px #4edea3; }
-  50% { transform: translateY(-50%) scale(1.4); opacity: 1; box-shadow: 0 0 12px #4edea3; }
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-@keyframes dash-flow {
-  to { stroke-dashoffset: -1000; }
+@keyframes fade-up-delayed {
+  0% { opacity: 0; transform: translateY(8px); }
+  40% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes subtle-float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
-}
-
-@keyframes draw {
-  to { stroke-dashoffset: 0; }
-}
-
-@keyframes grow-up {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
-}
-
-.bar-grow {
-  transform-origin: bottom;
-  animation: grow-up 1.2s cubic-bezier(0.17, 0.67, 0.83, 0.67) forwards;
-}
-
-.chart-draw {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 1000;
-  animation: draw 2s ease-out forwards;
-}
-
-.floating-node {
-  animation: subtle-float 6s ease-in-out infinite;
-}
-
-.floating-node:nth-child(even) {
-  animation-delay: -3s;
-}
-
-.agent-line {
-  stroke-dasharray: 8;
-  animation: dash-flow 30s linear infinite;
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
